@@ -1,0 +1,105 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "avatar": { "type": "string" },
+        "householdSize": { "type": "number" },
+        "apartmentSize": { "type": "number" },
+        "apartmentUnit": { "type": "string", "enum": ["sqm", "sqft"] },
+        "type": { "type": "string", "enum": ["Apartment", "House", "Studio"] },
+        "monthlyBill": { "type": "number" },
+        "electricityPlan": { "type": "string" }
+      },
+      "required": ["uid", "name", "householdSize", "apartmentSize", "apartmentUnit", "type", "monthlyBill", "electricityPlan"]
+    },
+    "Appliance": {
+      "title": "Appliance",
+      "description": "An appliance owned by the user",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Owner UID" },
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "brand": { "type": "string" },
+        "model": { "type": "string" },
+        "power": { "type": "number" },
+        "dailyUsage": { "type": "number" },
+        "purchaseYear": { "type": "number" },
+        "efficiencyGrade": { "type": "string" }
+      },
+      "required": ["uid", "id", "type", "brand", "model", "power", "dailyUsage", "purchaseYear", "efficiencyGrade"]
+    },
+    "UserStats": {
+      "title": "UserStats",
+      "description": "User gamification stats",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Owner UID" },
+        "points": { "type": "number" },
+        "level": { "type": "number" },
+        "badges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "icon": { "type": "string" },
+              "description": { "type": "string" }
+            }
+          }
+        }
+      },
+      "required": ["uid", "points", "level", "badges"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public leaderboard entry for a user",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Owner UID" },
+        "name": { "type": "string" },
+        "avatar": { "type": "string" },
+        "points": { "type": "number" },
+        "level": { "type": "number" },
+        "badges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "icon": { "type": "string" },
+              "description": { "type": "string" }
+            }
+          }
+        }
+      },
+      "required": ["uid", "name", "points", "level", "badges"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores user profiles"
+    },
+    "/users/{userId}/appliances/{applianceId}": {
+      "schema": { "$ref": "#/entities/Appliance" },
+      "description": "Stores user appliances"
+    },
+    "/users/{userId}/stats/current": {
+      "schema": { "$ref": "#/entities/UserStats" },
+      "description": "Stores user gamification stats"
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Stores public leaderboard entries"
+    }
+  }
+}
