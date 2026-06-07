@@ -14,6 +14,8 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc, collection, getDocs, writeBatch } from 'firebase/firestore';
 
 import { AnimatePresence, motion } from 'motion/react';
+import { LiveBackground } from './components/LiveBackground';
+import { EnergyToaster, ToastData } from './components/EnergyToaster';
 
 function App() {
   const [lang, setLang] = useState<Language>('en');
@@ -35,6 +37,7 @@ function App() {
   });
   const [appliances, setAppliances] = useState<Appliance[]>([]);
   const [energyData, setEnergyData] = useState<EnergyData[]>([]);
+  const [activeToast, setActiveToast] = useState<ToastData | null>(null);
 
   // Gamification State
   const [stats, setStats] = useState<UserStats>({
@@ -113,7 +116,7 @@ function App() {
         // Load stats
         const statsRef = doc(db, 'users', uid, 'stats', 'current');
         const statsSnap = await getDoc(statsRef);
-        let loadedStats = { uid, points: 50, level: 1, badges: [BADGES[0]] };
+        let loadedStats: UserStats = { uid, points: 50, level: 1, badges: [BADGES[0]] };
         if (statsSnap.exists()) {
           loadedStats = statsSnap.data() as UserStats;
         }
@@ -436,12 +439,112 @@ function App() {
   };
 
   const onUpdateAppliances = (a: Appliance[]) => {
+    if (a.length > appliances.length) {
+      const added = a.find(newItem => !appliances.some(oldItem => oldItem.id === newItem.id));
+      if (added) {
+        // High-power criteria checklist:
+        // 1. Nominal power rating is >= 1.5 kW
+        // 2. Heavy-duty type (AC, Heater, Fridge, Washer) drawing >= 0.8 kW
+        // 3. Expected daily draw (kW * usage hours) is >= 4.0 kWh
+        const isHighEnergy = added.power >= 1.5 ||
+          (['Air Conditioner', 'Heater', 'Washing Machine', 'Refrigerator'].includes(added.type) && added.power >= 0.8) ||
+          (added.power * added.dailyUsage >= 4.0);
+
+        if (isHighEnergy) {
+          setActiveToast({
+            id: added.id,
+            type: added.type,
+            brand: added.brand,
+            model: added.model,
+            power: added.power
+          });
+        }
+      }
+    }
     setAppliances(a);
     saveUserData(userProfile, a, stats);
+  };
+
+  const onUpdateStats = (s: UserStats) => {
+    setStats(s);
+    saveUserData(userProfile, appliances, s);
   };
   
   const handleDataRefresh = () => {
     recordCurrentEnergyData(appliances, userProfile);
+  };
+
+  const onTriggerAIAction = (action: { name: string; args: any }) => {
+    const { name, args } = action;
+
+    if (name === "setAcTimer") {
+      const hours = Number(args.hours) || 2;
+      const targetId = args.applianceId;
+
+      const nextAppliances = appliances.map(app => {
+        const isMatch = targetId ? app.id === targetId : app.type === 'Air Conditioner';
+        if (isMatch) {
+          return { ...app, acTimer: hours };
+        }
+        return app;
+      });
+      
+      const pts = 5;
+      const nextStats = { ...stats };
+      nextStats.points += pts;
+      nextStats.level = Math.floor(nextStats.points / 100) + 1;
+
+      setAppliances(nextAppliances);
+      setStats(nextStats);
+      saveUserData(userProfile, nextAppliances, nextStats);
+    } 
+    else if (name === "updateEnergyBudget") {
+      const limit = Number(args.monthlyLimit) || 500;
+      const updatedProfile = { ...userProfile, monthlyBill: limit };
+
+      const pts = 10;
+      const nextStats = { ...stats };
+      nextStats.points += pts;
+      nextStats.level = Math.floor(nextStats.points / 100) + 1;
+
+      setUserProfile(updatedProfile);
+      setStats(nextStats);
+      saveUserData(updatedProfile, appliances, nextStats);
+    } 
+    else if (name === "toggleEcoMode") {
+      const enabled = args.enabled !== false;
+      const targetId = args.applianceId;
+
+      const nextAppliances = appliances.map(app => {
+        const isMatch = targetId ? app.id === targetId : true;
+        if (isMatch) {
+          return { ...app, ecoModeEnabled: enabled };
+        }
+        return app;
+      });
+
+      const pts = 5;
+      const nextStats = { ...stats };
+      nextStats.points += pts;
+      nextStats.level = Math.floor(nextStats.points / 100) + 1;
+
+      setAppliances(nextAppliances);
+      setStats(nextStats);
+      saveUserData(userProfile, nextAppliances, nextStats);
+    } 
+    else if (name === "recordHabitCheckIn") {
+      const habit = args.habitName || "Green Living Choice";
+      const pts = Number(args.pointsAwarded) || 15;
+
+      const nextStats = { ...stats };
+      nextStats.points += pts;
+      nextStats.level = Math.floor(nextStats.points / 100) + 1;
+      nextStats.lastCheckInDate = new Date().toISOString().split('T')[0];
+      nextStats.lastHabits = [...(stats.lastHabits || []), habit].slice(-5);
+
+      setStats(nextStats);
+      saveUserData(userProfile, appliances, nextStats);
+    }
   };
 
   if (!isAuthReady) {
@@ -462,6 +565,9 @@ function App() {
             energyData={energyData}
             appliances={appliances}
             onNavigateToAppliances={() => setActiveTab('appliances')}
+            stats={stats}
+            onUpdateStats={onUpdateStats}
+            onUpdateProfile={onUpdateProfile}
           />
         );
       case 'appliances':
@@ -478,24 +584,30 @@ function App() {
           />
         );
       case 'leaderboard':
-        return <Leaderboard t={t} currentUserId={userId} />;
+        return <Leaderboard t={t} currentUserId={userId} userProfile={userProfile} stats={stats} />;
       case 'tips':
-        return <Tips t={t} userProfile={userProfile} appliances={appliances} lang={lang} />;
+        return <Tips t={t} userProfile={userProfile} appliances={appliances} lang={lang} onTriggerAIAction={onTriggerAIAction} />;
       default:
-        return <Dashboard t={t} userProfile={userProfile} energyData={energyData} appliances={appliances} onNavigateToAppliances={() => setActiveTab('appliances')} onRefreshData={() => handleDataRefresh()} />;
+        return <Dashboard t={t} userProfile={userProfile} energyData={energyData} appliances={appliances} onNavigateToAppliances={() => setActiveTab('appliances')} onRefreshData={() => handleDataRefresh()} stats={stats} onUpdateStats={onUpdateStats} onUpdateProfile={onUpdateProfile} />;
     }
   };
 
   if (!isLoggedIn) {
     return (
-      <div className="font-sans text-slate-900">
+      <div className="font-sans text-[#f0fdf4] relative min-h-screen">
+        <LiveBackground />
+        <div className="film-grain" />
         <Login t={t} onLogin={handleLogin} />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+    <div className="min-h-screen flex flex-col font-sans relative text-[#f1f5f9] selection:bg-emerald-500/30 selection:text-emerald-200">
+      {/* Immersive background layers */}
+      <LiveBackground />
+      <div className="film-grain" />
+
       {showOnboarding && (
          <Onboarding 
             t={t} 
@@ -513,16 +625,18 @@ function App() {
         t={t}
         stats={stats}
         userProfile={userProfile}
+        appliances={appliances}
+        onUpdateProfile={onUpdateProfile}
       />
       
-      <main className="flex-grow max-w-6xl mx-auto w-full px-4 pt-8 pb-12 overflow-hidden">
+      <main className="flex-grow max-w-6xl mx-auto w-full px-4 pt-8 pb-12 overflow-hidden relative z-10">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.3 }}
+            initial={{ opacity: 0, y: 15, filter: 'blur(8px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, y: -15, filter: 'blur(8px)' }}
+            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
           >
             {renderContent()}
           </motion.div>
@@ -530,6 +644,13 @@ function App() {
       </main>
 
       <Footer t={t} />
+
+      {/* Dismissible Instant Energy Saving Tip Toaster */}
+      <EnergyToaster 
+        toast={activeToast} 
+        onClose={() => setActiveToast(null)} 
+        lang={lang} 
+      />
     </div>
   );
 }

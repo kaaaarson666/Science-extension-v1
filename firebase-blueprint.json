@@ -54,6 +54,12 @@
               "description": { "type": "string" }
             }
           }
+        },
+        "streak": { "type": "number" },
+        "lastCheckInDate": { "type": "string" },
+        "lastHabits": {
+          "type": "array",
+          "items": { "type": "string" }
         }
       },
       "required": ["uid", "points", "level", "badges"]

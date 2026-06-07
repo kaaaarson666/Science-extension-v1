@@ -29,6 +29,8 @@ export interface Appliance {
   dailyUsage: number; // Hours
   purchaseYear: number;
   efficiencyGrade: string; // 1 to 5 or A to G
+  acTimer?: number;
+  ecoModeEnabled?: boolean;
 }
 
 export interface Badge {
@@ -39,15 +41,23 @@ export interface Badge {
 }
 
 export interface UserStats {
+  uid?: string;
   points: number;
   level: number;
   badges: Badge[];
+  streak?: number;
+  lastCheckInDate?: string;
+  lastHabits?: string[];
 }
 
 export interface ChatMessage {
   role: 'user' | 'model';
   text: string;
   timestamp: number;
+  actionTriggered?: {
+    name: string;
+    args: any;
+  };
 }
 
 export interface Translation {

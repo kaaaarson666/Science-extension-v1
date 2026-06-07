@@ -1,9 +1,76 @@
 import React, { useState, useEffect } from 'react';
 import { Translation, Appliance, Language, UserProfile } from '../types';
-import { Plus, Trash2, Zap, BarChart3, Loader2, Home, Save, Info, Search, Send } from 'lucide-react';
+import { Plus, Trash2, Zap, BarChart3, Loader2, Home, Save, Info, Search, Send, Copy, Check, Snowflake, Refrigerator, Tv, Laptop, Lightbulb, Flame, WashingMachine } from 'lucide-react';
 import { getApplianceAnalysis, getSuggestedQuestions, chatWithEnergyAdvisor } from '../services/geminiService';
 import { motion, AnimatePresence } from 'motion/react';
 import Markdown from 'react-markdown';
+import { Card3D } from './Card3D';
+
+const APPLIANCE_TRANSLATIONS: Record<string, Record<Language, string>> = {
+  'Air Conditioner': {
+    en: 'Air Conditioner',
+    zh: '冷氣機 / 空調',
+    jp: 'エアコン',
+    ko: '에어컨'
+  },
+  'Refrigerator': {
+    en: 'Refrigerator',
+    zh: '雪櫃 / 冰箱',
+    jp: '冷蔵庫',
+    ko: '냉장고'
+  },
+  'Washing Machine': {
+    en: 'Washing Machine',
+    zh: '洗衣機',
+    jp: '洗濯機',
+    ko: '세탁기'
+  },
+  'Heater': {
+    en: 'Water Heater',
+    zh: '熱水器 / 電熱水爐',
+    jp: '給湯器 / ヒーター',
+    ko: '온수기 / 히터'
+  },
+  'TV': {
+    en: 'Television (TV)',
+    zh: '電視機',
+    jp: 'テレビ',
+    ko: '텔레비전'
+  },
+  'Computer': {
+    en: 'Computer / Laptop',
+    zh: '電腦 / 筆記型電腦',
+    jp: 'パソコン',
+    ko: '컴퓨터'
+  },
+  'Lighting': {
+    en: 'Lighting',
+    zh: '照明設備',
+    jp: '照明器具',
+    ko: '조명'
+  }
+};
+
+const getApplianceIcon = (appType: string) => {
+  switch (appType) {
+    case 'Air Conditioner':
+      return <Snowflake size={20} className="text-cyan-400 group-hover:rotate-12 transition-transform duration-300" />;
+    case 'Refrigerator':
+      return <Refrigerator size={20} className="text-blue-400 group-hover:scale-110 transition-transform duration-300" />;
+    case 'Washing Machine':
+      return <WashingMachine size={20} className="text-indigo-400 group-hover:animate-bounce transition-all duration-300" />;
+    case 'Heater':
+      return <Flame size={20} className="text-orange-400 group-hover:scale-110 transition-transform duration-300" />;
+    case 'TV':
+      return <Tv size={20} className="text-pink-400 group-hover:scale-110 transition-transform duration-300" />;
+    case 'Computer':
+      return <Laptop size={20} className="text-emerald-400 group-hover:scale-110 transition-transform duration-300" />;
+    case 'Lighting':
+      return <Lightbulb size={20} className="text-amber-400 group-hover:-translate-y-0.5 transition-transform duration-300" />;
+    default:
+      return <Zap size={20} className="text-emerald-400 group-hover:scale-110 transition-transform duration-300" />;
+  }
+};
 
 interface AppliancesProps {
   t: Translation;
@@ -31,6 +98,44 @@ const Appliances: React.FC<AppliancesProps> = ({
   const [chatHistory, setChatHistory] = useState<{role: 'user'|'ai', content: string}[]>([]);
   const [chatInput, setChatInput] = useState('');
   const [isChatting, setIsChatting] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    if (!analysis) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(analysis).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        }).catch(() => {
+          fallbackCopyToClipboard(analysis);
+        });
+      } else {
+        fallbackCopyToClipboard(analysis);
+      }
+    } catch (err) {
+      fallbackCopyToClipboard(analysis);
+    }
+  };
+
+  const fallbackCopyToClipboard = (text: string) => {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.top = "0";
+    textArea.style.left = "0";
+    textArea.style.position = "fixed";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Fallback copy failed', err);
+    }
+    document.body.removeChild(textArea);
+  };
 
   // Appliance Form State
   const [type, setType] = useState('Air Conditioner');
@@ -148,7 +253,7 @@ const Appliances: React.FC<AppliancesProps> = ({
     
     const response = await chatWithEnergyAdvisor(userMsg, localProfile, appliances, lang);
     
-    setChatHistory(prev => [...prev, { role: 'ai', content: response }]);
+    setChatHistory(prev => [...prev, { role: 'ai', content: response.text }]);
     setIsChatting(false);
     setSuggestedQuestions([]); // Hide suggestions after first question
   };
@@ -201,25 +306,25 @@ const Appliances: React.FC<AppliancesProps> = ({
            </div>
            
            <form onSubmit={handleProfileSave} className="space-y-6">
-              <div className="grid grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="space-y-2">
                    <label className="text-xs font-medium text-[#9ca3af] uppercase tracking-wider ml-1">{t.members}</label>
                    <input 
                      type="number" className="w-full bg-[#0d1117] border border-white/10 p-3 rounded-xl focus:border-[#4ade80]/50 focus:ring-2 focus:ring-[#4ade80]/20 outline-none transition-all font-medium text-[#f0fdf4]" 
-                     value={localProfile.householdSize}
-                     onChange={e => setLocalProfile({...localProfile, householdSize: Number(e.target.value)})}
+                     value={localProfile.householdSize || ''}
+                     onChange={e => setLocalProfile({...localProfile, householdSize: e.target.value === '' ? 0 : Number(e.target.value)})}
                    />
                 </div>
                 <div className="space-y-2">
                    <label className="text-xs font-medium text-[#9ca3af] uppercase tracking-wider ml-1">{t.houseArea}</label>
-                   <div className="flex gap-2">
+                   <div className="flex gap-2 min-w-0">
                      <input 
-                       type="number" className="flex-1 bg-[#0d1117] border border-white/10 p-3 rounded-xl focus:border-[#4ade80]/50 focus:ring-2 focus:ring-[#4ade80]/20 outline-none transition-all font-medium text-[#f0fdf4]" 
-                       value={localProfile.apartmentSize}
-                       onChange={e => setLocalProfile({...localProfile, apartmentSize: Number(e.target.value)})}
+                       type="number" className="flex-1 min-w-0 bg-[#0d1117] border border-white/10 p-3 rounded-xl focus:border-[#4ade80]/50 focus:ring-2 focus:ring-[#4ade80]/20 outline-none transition-all font-medium text-[#f0fdf4]" 
+                       value={localProfile.apartmentSize || ''}
+                       onChange={e => setLocalProfile({...localProfile, apartmentSize: e.target.value === '' ? 0 : Number(e.target.value)})}
                      />
                      <select 
-                        className="w-24 bg-[#0d1117] border border-white/10 p-3 rounded-xl focus:border-[#4ade80]/50 focus:ring-2 focus:ring-[#4ade80]/20 outline-none transition-all font-medium text-[#f0fdf4]"
+                        className="w-24 shrink-0 bg-[#0d1117] border border-white/10 p-3 rounded-xl focus:border-[#4ade80]/50 focus:ring-2 focus:ring-[#4ade80]/20 outline-none transition-all font-medium text-[#f0fdf4]"
                         value={localProfile.apartmentUnit}
                         onChange={e => setLocalProfile({...localProfile, apartmentUnit: e.target.value as 'sqft' | 'sqm'})}
                      >
@@ -233,8 +338,8 @@ const Appliances: React.FC<AppliancesProps> = ({
                   <label className="text-xs font-medium text-[#9ca3af] uppercase tracking-wider ml-1">{t.monthlyBill}</label>
                   <input 
                      type="number" className="w-full bg-[#0d1117] border border-white/10 p-3 rounded-xl focus:border-[#4ade80]/50 focus:ring-2 focus:ring-[#4ade80]/20 outline-none transition-all font-medium text-[#f0fdf4]" 
-                     value={localProfile.monthlyBill}
-                     onChange={e => setLocalProfile({...localProfile, monthlyBill: Number(e.target.value)})}
+                     value={localProfile.monthlyBill || ''}
+                     onChange={e => setLocalProfile({...localProfile, monthlyBill: e.target.value === '' ? 0 : Number(e.target.value)})}
                    />
               </div>
               <div className="space-y-2">
@@ -279,7 +384,7 @@ const Appliances: React.FC<AppliancesProps> = ({
           </div>
           
           <form onSubmit={handleAddAppliance} className="space-y-6">
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="text-xs font-medium text-[#9ca3af] uppercase tracking-wider ml-1">{t.applianceType}</label>
                 <select className="w-full bg-[#0d1117] border border-white/10 p-3 rounded-xl focus:border-[#4ade80]/50 focus:ring-2 focus:ring-[#4ade80]/20 outline-none transition-all font-medium text-[#f0fdf4]" value={type} onChange={e => setType(e.target.value)}>
@@ -303,7 +408,7 @@ const Appliances: React.FC<AppliancesProps> = ({
               <input type="text" className="w-full bg-[#0d1117] border border-white/10 p-3 rounded-xl focus:border-[#4ade80]/50 focus:ring-2 focus:ring-[#4ade80]/20 outline-none transition-all font-medium text-[#f0fdf4] placeholder:text-[#4b5563]" value={model} onChange={e => setModel(e.target.value)} placeholder="e.g. CS-RU18YKA" />
             </div>
             
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="space-y-2">
                  <label className="text-xs font-medium text-[#9ca3af] uppercase tracking-wider ml-1">{t.powerKW}</label>
                  <input 
@@ -322,7 +427,7 @@ const Appliances: React.FC<AppliancesProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="text-xs font-medium text-[#9ca3af] uppercase tracking-wider ml-1">{t.purchaseYear}</label>
                 <input type="number" required className="w-full bg-[#0d1117] border border-white/10 p-3 rounded-xl focus:border-[#4ade80]/50 focus:ring-2 focus:ring-[#4ade80]/20 outline-none transition-all font-medium text-[#f0fdf4]" value={year} onChange={e => setYear(e.target.value)} />
@@ -415,42 +520,67 @@ const Appliances: React.FC<AppliancesProps> = ({
                <p className="text-[#9ca3af] font-medium text-sm">No appliances match your search.</p>
              </motion.div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <AnimatePresence>
                 {filteredAppliances.map(app => (
-                  <motion.div 
-                    key={app.id} 
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    layout
-                    className="group relative bg-[#0d1117] p-5 rounded-xl border border-white/10 hover:border-white/20 transition-colors"
+                  <Card3D
+                    key={app.id}
+                    glowColor="rgba(16, 185, 129, 0.12)"
+                    maxTilt={8}
+                    className="h-full"
                   >
-                    <button 
-                      onClick={() => handleDelete(app.id)} 
-                      className="absolute top-3 right-3 text-[#9ca3af] hover:text-red-400 transition-colors p-1.5 rounded-lg hover:bg-white/5"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                    <div className="mb-4">
-                      <h4 className="font-semibold text-[#f0fdf4] text-base">
-                        {app.brand} {app.model && <span className="text-sm text-[#9ca3af] font-normal">({app.model})</span>}
-                      </h4>
-                      <p className="text-[#9ca3af] text-[10px] font-medium uppercase tracking-wider">{app.type}</p>
-                    </div>
-                    <div className="flex items-end justify-between">
-                      <div className="space-y-1">
-                        <p className="text-[#9ca3af] text-xs font-medium">{app.power} kW • {app.dailyUsage}h/day</p>
-                        <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#111827] border border-white/10 text-[#f0fdf4] text-[10px] font-medium">
-                          Grade {app.efficiencyGrade}
+                    <div className="group relative bg-slate-950/45 p-6 rounded-[2.3rem] border border-white/5 hover:border-emerald-500/20 transition-all duration-300 h-full flex flex-col justify-between">
+                      <button 
+                        onClick={() => handleDelete(app.id)} 
+                        className="absolute top-4 right-4 text-[#9ca3af] hover:text-rose-400 transition-colors p-1.5 rounded-xl hover:bg-white/5 cursor-pointer z-40"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                      
+                      <div>
+                        <div className="flex gap-4 items-start mb-6">
+                          <div className="p-3 rounded-2xl bg-slate-900 border border-white/5 text-[#4ade80] flex items-center justify-center shrink-0">
+                            {getApplianceIcon(app.type)}
+                          </div>
+                          <div className="min-w-0 pr-6">
+                            <h4 className="font-semibold text-[#f1f5f9] text-base truncate">
+                              {app.brand} {app.model && <span className="text-xs text-[#9ca3af] font-normal">({app.model})</span>}
+                            </h4>
+                            <p className="text-[#4ade80] text-[10px] font-bold uppercase tracking-wider mt-0.5">
+                              {APPLIANCE_TRANSLATIONS[app.type]?.[lang] || app.type}
+                            </p>
+                            <div className="flex flex-wrap gap-1 mt-1.5">
+                              {app.acTimer && (
+                                <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-cyan-400 bg-cyan-950/40 border border-cyan-800/30 px-2 py-0.5 rounded-lg">
+                                  <Snowflake size={10} className="animate-spin text-cyan-400" style={{ animationDuration: '6s' }} />
+                                  Timer: {app.acTimer}h
+                                </div>
+                              )}
+                              {app.ecoModeEnabled && (
+                                <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400 bg-emerald-950/40 border border-emerald-800/30 px-2 py-0.5 rounded-lg">
+                                  <Zap size={10} className="text-emerald-400 animate-pulse" />
+                                  Eco Active
+                                </div>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <p className="font-semibold text-xl text-[#f0fdf4]">${calculateCost(app.power, app.dailyUsage)}</p>
-                        <p className="text-[10px] text-[#9ca3af] font-medium uppercase tracking-wider">Monthly</p>
+
+                      <div className="flex items-end justify-between pt-4 border-t border-white/5">
+                        <div className="space-y-2">
+                          <p className="text-[#9ca3af] text-xs font-semibold">{app.power} kW • {app.dailyUsage}h/day</p>
+                          <div className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-slate-900 border border-white/5 text-[#f0fdf4] text-[10px] font-bold tracking-wider">
+                            Grade {app.efficiencyGrade}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-display font-extrabold text-2xl text-[#f1f5f9]">${calculateCost(app.power, app.dailyUsage)}</p>
+                          <p className="text-[10px] text-[#9ca3af] font-medium uppercase tracking-wider">Monthly Cost</p>
+                        </div>
                       </div>
                     </div>
-                  </motion.div>
+                  </Card3D>
                 ))}
               </AnimatePresence>
             </div>
@@ -482,10 +612,29 @@ const Appliances: React.FC<AppliancesProps> = ({
                 <Zap size={120} className="text-[#4ade80] fill-current" />
               </div>
               <div className="relative z-10">
-                <h3 className="text-xl font-semibold mb-6 flex items-center gap-3 tracking-tight text-[#f0fdf4]">
-                  <div className="bg-[#0d1117] border border-white/10 p-2 rounded-lg"><Zap size={20} className="text-[#4ade80]" /></div>
-                  Smart Insights
-                </h3>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                  <h3 className="text-xl font-semibold flex items-center gap-3 tracking-tight text-[#f0fdf4]">
+                    <div className="bg-[#0d1117] border border-white/10 p-2 rounded-lg"><Zap size={20} className="text-[#4ade80]" /></div>
+                    Smart Insights
+                  </h3>
+                  <button
+                    onClick={handleCopy}
+                    className="flex items-center justify-center gap-2 self-start sm:self-auto px-4 py-2 bg-[#0d1117] hover:bg-[#1f2937] border border-white/10 hover:border-[#4ade80]/30 text-[#9ca3af] hover:text-[#4ade80] rounded-xl text-xs font-semibold shadow-md transition-all duration-200 outline-none focus:ring-2 focus:ring-[#4ade80]/20"
+                    title="Copy advice to clipboard"
+                  >
+                    {copied ? (
+                      <>
+                        <Check size={14} className="text-[#4ade80]" />
+                        <span>Copied!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={14} />
+                        <span>Copy to Clipboard</span>
+                      </>
+                    )}
+                  </button>
+                </div>
                 <div className="prose prose-invert max-w-none text-[#9ca3af] font-medium leading-relaxed space-y-4 text-sm markdown-body">
                   <Markdown>{analysis}</Markdown>
                 </div>
@@ -500,7 +649,9 @@ const Appliances: React.FC<AppliancesProps> = ({
                       {chatHistory.map((msg, idx) => (
                         <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                           <div className={`max-w-[85%] p-4 rounded-2xl ${msg.role === 'user' ? 'bg-[#4ade80] text-[#0a1a0f]' : 'bg-[#1f2937] text-[#f0fdf4] border border-white/10'}`}>
-                            <Markdown className="prose prose-sm max-w-none text-current">{msg.content}</Markdown>
+                            <div className="prose prose-sm max-w-none text-current">
+                              <Markdown>{msg.content}</Markdown>
+                            </div>
                           </div>
                         </div>
                       ))}

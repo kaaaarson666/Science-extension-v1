@@ -125,12 +125,15 @@ service cloud.firestore {
     }
 
     function isValidUserStats(data) {
-      return hasOnlyAllowedFields(['uid', 'points', 'level', 'badges']) &&
+      return hasOnlyAllowedFields(['uid', 'points', 'level', 'badges', 'streak', 'lastCheckInDate', 'lastHabits']) &&
              hasRequiredFields(['uid', 'points', 'level', 'badges']) &&
              data.uid is string && data.uid.size() > 0 && data.uid.size() < 100 &&
              data.points is number && data.points >= 0 &&
              data.level is number && data.level >= 1 &&
-             data.badges is list && data.badges.size() <= 100;
+             data.badges is list && data.badges.size() <= 100 &&
+             (!('streak' in data) || (data.streak is number && data.streak >= 0)) &&
+             (!('lastCheckInDate' in data) || (data.lastCheckInDate is string && data.lastCheckInDate.size() <= 20)) &&
+             (!('lastHabits' in data) || (data.lastHabits is list && data.lastHabits.size() <= 20));
     }
 
     function isValidLeaderboardEntry(data) {

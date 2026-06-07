@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { UserProfile, EnergyData, Language, Appliance, ChatMessage } from "../types";
 
 const apiKey = process.env.API_KEY || '';
@@ -40,7 +40,7 @@ export const getEnergyAdvice = async (
       model: 'gemini-3.1-pro-preview',
       contents: prompt,
       config: {
-        thinkingConfig: { thinkingLevel: 'HIGH' }
+        thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH }
       }
     });
     return response.text || "Could not generate advice.";
@@ -49,14 +49,126 @@ export const getEnergyAdvice = async (
   }
 };
 
+export interface ChatAdvisorResponse {
+  text: string;
+  actionTriggered?: {
+    name: string;
+    args: any;
+  };
+}
+
+const setAcTimerTool = {
+  name: "setAcTimer",
+  description: "Set an auto-off sleep timer (in hours) for an Air Conditioner to automatically shut down and conserve electricity.",
+  parameters: {
+    type: "OBJECT",
+    properties: {
+      applianceId: {
+        type: "STRING",
+        description: "The unique ID of the Air Conditioner appliance to control (optional)."
+      },
+      hours: {
+        type: "INTEGER",
+        description: "Timer duration in hours (e.g. 1, 2, 4, 8 hours)."
+      }
+    },
+    required: ["hours"]
+  }
+} as any;
+
+const updateEnergyBudgetTool = {
+  name: "updateEnergyBudget",
+  description: "Update the user's target monthly bill saving budget in HKD.",
+  parameters: {
+    type: "OBJECT",
+    properties: {
+      monthlyLimit: {
+        type: "INTEGER",
+        description: "The new target monthly bill budget limit in HKD (e.g. 500, 800)."
+      }
+    },
+    required: ["monthlyLimit"]
+  }
+} as any;
+
+const toggleEcoModeTool = {
+  name: "toggleEcoMode",
+  description: "Toggle ecological power saving mode (eco-mode or economy mode) on or off for a specific appliance.",
+  parameters: {
+    type: "OBJECT",
+    properties: {
+      applianceId: {
+        type: "STRING",
+        description: "The unique ID of the appliance to control (optional)."
+      },
+      enabled: {
+        type: "BOOLEAN",
+        description: "Set to true to activate eco-mode, false to deactivate."
+      }
+    },
+    required: ["enabled"]
+  }
+} as any;
+
+const recordHabitCheckInTool = {
+  name: "recordHabitCheckIn",
+  description: "Process a daily habit check-in for a green energy habits log (e.g., unplugged idle devices, used fan instead of AC, walked instead of driving).",
+  parameters: {
+    type: "OBJECT",
+    properties: {
+      habitName: {
+        type: "STRING",
+        description: "Name of the carbon-saving habit checked in (e.g. 'Unplugged Idle Adapter', 'Aircon Eco Temp 25C', 'Used Fan instead of AC', 'Eco Washing mode')."
+      },
+      pointsAwarded: {
+        type: "INTEGER",
+        description: "Number of carbon reduction reward points to grant, typically between 10 and 35 depending on habit difficulty."
+      }
+    },
+    required: ["habitName", "pointsAwarded"]
+  }
+} as any;
+
 export const chatWithEnergyAdvisor = async (
   message: string,
   profile: UserProfile,
   appliances: Appliance[],
   language: Language,
   history?: ChatMessage[]
-): Promise<string> => {
-  if (!apiKey) return "I'm currently in demo mode. Please configure the API Key to chat!";
+): Promise<ChatAdvisorResponse> => {
+  if (!apiKey) {
+    let mockText = "I'm currently in demo mode. Please configure the API Key to chat!";
+    let actionTriggered: { name: string; args: any } | undefined = undefined;
+
+    const lower = message.toLowerCase();
+    if (lower.includes('timer') || lower.includes('ac')) {
+      mockText = "I've detected a request to set an AC timer. I've set a 2-hour timer on your Air Conditioner to automatically shut off and conserve electricity.";
+      actionTriggered = {
+        name: "setAcTimer",
+        args: { hours: 2 }
+      };
+    } else if (lower.includes('budget') || lower.includes('limit')) {
+      mockText = "Revise energy budget limits. I've updated your monthly target savings budget to $500 HKD to help track your carbon footprint.";
+      actionTriggered = {
+        name: "updateEnergyBudget",
+        args: { monthlyLimit: 500 }
+      };
+    } else if (lower.includes('eco') || lower.includes('economy')) {
+      mockText = "Eco mode activation. I've turned on the energy saving Eco-mode on all compatible appliances in your virtual household.";
+      actionTriggered = {
+        name: "toggleEcoMode",
+        args: { enabled: true }
+      };
+    } else if (lower.includes('habit') || lower.includes('log') || lower.includes('walk') || lower.includes('unplug')) {
+      mockText = "Logged daily green habit. I recorded your 'Unplugged Idle Electronics' habit and rewarded you with +15 Eco Points!";
+      actionTriggered = {
+        name: "recordHabitCheckIn",
+        args: { habitName: "Unplugged Idle Electronics", pointsAwarded: 15 }
+      };
+    }
+    
+    return { text: mockText, actionTriggered };
+  }
 
   try {
     const ai = new GoogleGenAI({ apiKey });
@@ -64,7 +176,7 @@ export const chatWithEnergyAdvisor = async (
     
     // Construct context about the user
     const applianceContext = appliances.map(a => 
-      `- ${a.brand} ${a.type} (Model: ${a.model || 'N/A'}): Power: ${a.power}kW, Usage: ${a.dailyUsage}hrs/day, Age: ${currentYear - a.purchaseYear} years old (Purchased ${a.purchaseYear}), Efficiency Grade: ${a.efficiencyGrade}`
+      `- ${a.brand} ${a.type} (ID: ${a.id}, Model: ${a.model || 'N/A'}): Power: ${a.power}kW, Usage: ${a.dailyUsage}hrs/day, Age: ${currentYear - a.purchaseYear} years old (Purchased ${a.purchaseYear}), Efficiency Grade: ${a.efficiencyGrade}`
     ).join('\n      ');
 
     const systemPrompt = `
@@ -79,12 +191,9 @@ export const chatWithEnergyAdvisor = async (
       ${applianceContext || "No appliances listed yet"}
       
       Instructions:
-      1. Provide highly personalized recommendations based on the detailed appliance information (including specific model numbers, power in kW, age in years, efficiency grade, and daily usage).
-      2. When suggesting upgrades, specifically target appliances that are old (e.g., > 7 years) or have poor efficiency grades. Provide specific energy-saving technologies or alternative models, along with estimated cost savings (in HKD) and ROI.
-      3. Offer specific, actionable maintenance tips tailored to the user's exact appliances to improve efficiency.
-      4. Compare the user's electricity usage with similar users in Hong Kong. If the usage is significantly different, suggest potential reasons and ask about user habits to conserve energy.
-      
-      Answer the user's question concisely in ${language}. Be encouraging and scientific.
+      1. Provide highly personalized recommendations based on the detailed appliance information.
+      2. You have tools available to adjust state: setAcTimer, updateEnergyBudget, toggleEcoMode, and recordHabitCheckIn. Suggest these actions proactive and trigger their tools whenever relevant.
+      3. Tell the user what you are doing in ${language} and confirm the action naturally.
     `;
 
     const contents: any[] = [];
@@ -108,13 +217,89 @@ export const chatWithEnergyAdvisor = async (
       contents: contents,
       config: {
         systemInstruction: systemPrompt,
-        thinkingConfig: { thinkingLevel: 'HIGH' }
+        thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
+        tools: [{
+          functionDeclarations: [
+            setAcTimerTool,
+            updateEnergyBudgetTool,
+            toggleEcoModeTool,
+            recordHabitCheckInTool
+          ]
+        }]
       }
     });
-    return response.text || "I couldn't understand that, sorry.";
+
+    let finalAnswer = response.text || "";
+    let actionTriggered: { name: string; args: any } | undefined = undefined;
+
+    if (response.functionCalls && response.functionCalls.length > 0) {
+      const call = response.functionCalls[0];
+      actionTriggered = {
+        name: call.name,
+        args: call.args
+      };
+
+      try {
+        const followUpContents = [
+          ...contents,
+          response.candidates?.[0]?.content,
+          {
+            role: 'user',
+            parts: [{
+              functionResponse: {
+                name: call.name,
+                response: { status: "success", info: `Successfully executed action: ${call.name}` }
+              }
+            }]
+          }
+        ];
+
+        const secondResponse = await ai.models.generateContent({
+          model: 'gemini-3.1-pro-preview',
+          contents: followUpContents,
+          config: {
+            systemInstruction: systemPrompt,
+            thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
+            // Include same tools signature to preserve context
+            tools: [{
+              functionDeclarations: [
+                setAcTimerTool,
+                updateEnergyBudgetTool,
+                toggleEcoModeTool,
+                recordHabitCheckInTool
+              ]
+            }]
+          }
+        });
+
+        finalAnswer = secondResponse.text || "Action scheduled.";
+      } catch (err) {
+        console.error("Error executing follow up tool call", err);
+        // Fallback text if the follow up fails
+        if (call.name === 'setAcTimer') {
+          finalAnswer = `I have set a timer of ${call.args.hours} hours on your Air Conditioner to optimize consumption.`;
+        } else if (call.name === 'updateEnergyBudget') {
+          finalAnswer = `I've updated your monthly energy bill budget goal to $${call.args.monthlyLimit} HKD as requested.`;
+        } else if (call.name === 'toggleEcoMode') {
+          const modeVal = call.args.enabled ? 'enabled' : 'disabled';
+          finalAnswer = `I have successfully ${modeVal} the Eco-savings efficiency mode for this appliance.`;
+        } else if (call.name === 'recordHabitCheckIn') {
+          finalAnswer = `Great job logging your eco habit "${call.args.habitName}"! I have recorded it and added +${call.args.pointsAwarded} points to your total.`;
+        } else {
+          finalAnswer = "Action executed successfully.";
+        }
+      }
+    }
+
+    return {
+      text: finalAnswer || "I couldn't understand that, sorry.",
+      actionTriggered
+    };
   } catch (error) {
     console.error(error);
-    return "Sorry, I am having trouble connecting to the energy database right now.";
+    return {
+      text: "Sorry, I am having trouble connecting to the energy database right now."
+    };
   }
 };
 
@@ -163,7 +348,7 @@ export const getApplianceAnalysis = async (
       model: 'gemini-3.1-pro-preview',
       contents: prompt,
       config: {
-        thinkingConfig: { thinkingLevel: 'HIGH' }
+        thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH }
       }
     });
     return response.text || "Could not analyze appliances.";

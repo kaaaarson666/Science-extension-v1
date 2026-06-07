@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Translation, UserProfile, Language, Appliance, ChatMessage } from '../types';
 import { chatWithEnergyAdvisor } from '../services/geminiService';
-import { Sparkles, Send, User, Bot, Loader2 } from 'lucide-react';
+import { Sparkles, Send, User, Bot, Loader2, Snowflake, BarChart3, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import Markdown from 'react-markdown';
 
@@ -10,9 +10,10 @@ interface TipsProps {
   userProfile: UserProfile;
   appliances: Appliance[];
   lang: Language;
+  onTriggerAIAction?: (action: { name: string; args: any }) => void;
 }
 
-const Tips: React.FC<TipsProps> = ({ t, userProfile, appliances, lang }) => {
+const Tips: React.FC<TipsProps> = ({ t, userProfile, appliances, lang, onTriggerAIAction }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -48,20 +49,39 @@ const Tips: React.FC<TipsProps> = ({ t, userProfile, appliances, lang }) => {
     if (!textOverride) setInput('');
     setLoading(true);
 
-    const responseText = await chatWithEnergyAdvisor(textToSend, userProfile, appliances, lang, currentHistory);
-    
-    setMessages(prev => [...prev, {
-      role: 'model',
-      text: responseText,
-      timestamp: Date.now()
-    }]);
-    setLoading(false);
+    try {
+      const response = await chatWithEnergyAdvisor(textToSend, userProfile, appliances, lang, currentHistory);
+      
+      const modelMsg: ChatMessage = {
+        role: 'model',
+        text: response.text,
+        timestamp: Date.now(),
+        actionTriggered: response.actionTriggered
+      };
+
+      setMessages(prev => [...prev, modelMsg]);
+
+      if (response.actionTriggered && onTriggerAIAction) {
+        onTriggerAIAction(response.actionTriggered);
+      }
+    } catch (err) {
+      console.error(err);
+      setMessages(prev => [...prev, {
+        role: 'model',
+        text: "I experienced an error connecting to the intelligence module. Please try again.",
+        timestamp: Date.now()
+      }]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const initialSuggestions = [
     "How can I reduce my electricity bill?",
     "Are my appliances energy efficient?",
-    "What is the best temperature for my AC?"
+    "What is the best temperature for my AC?",
+    "Set AC timer for 2 hours",
+    "Set monthly budget to $600"
   ];
 
   return (
@@ -96,7 +116,7 @@ const Tips: React.FC<TipsProps> = ({ t, userProfile, appliances, lang }) => {
                 className={`flex items-start gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}
               >
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
-                  msg.role === 'user' ? 'bg-[#1f2937]' : 'bg-[#4ade80]/10 text-[#4ade80]'
+                   msg.role === 'user' ? 'bg-[#1f2937]' : 'bg-[#4ade80]/10 text-[#4ade80]'
                 }`}>
                   {msg.role === 'user' ? <User size={20} className="text-[#9ca3af]" /> : <Bot size={24} />}
                 </div>
@@ -108,6 +128,53 @@ const Tips: React.FC<TipsProps> = ({ t, userProfile, appliances, lang }) => {
                   <div className="prose prose-sm max-w-none dark:prose-invert markdown-body">
                     <Markdown>{msg.text}</Markdown>
                   </div>
+
+                  {/* Inline Action Trigger Indicator Card */}
+                  {msg.actionTriggered && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.9, y: 5 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      className="mt-4 p-4 rounded-xl bg-emerald-950/40 border border-[#4ade80]/30 flex flex-col gap-2"
+                    >
+                      <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-[#4ade80]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80] animate-pulse" />
+                        Smart Integration Completed
+                      </div>
+                      
+                      <div className="flex items-start gap-3 mt-1 text-[#f3f4f6]">
+                        <div className="bg-[#4ade80]/10 p-2 rounded-lg border border-[#4ade80]/20 text-[#4ade80] flex-shrink-0">
+                          {msg.actionTriggered.name === 'setAcTimer' && <Snowflake size={18} className="animate-spin text-cyan-400" style={{ animationDuration: '6s' }} />}
+                          {msg.actionTriggered.name === 'updateEnergyBudget' && <BarChart3 size={18} className="text-emerald-400" />}
+                          {msg.actionTriggered.name === 'toggleEcoMode' && <Zap size={18} className="text-amber-400" />}
+                          {msg.actionTriggered.name === 'recordHabitCheckIn' && <Sparkles size={18} className="text-emerald-400" />}
+                        </div>
+                        
+                        <div className="flex-1 min-w-0">
+                          <h4 className="text-xs font-semibold text-white">
+                            {msg.actionTriggered.name === 'setAcTimer' && 'Air Conditioner Timer Configured'}
+                            {msg.actionTriggered.name === 'updateEnergyBudget' && 'Target Savings Budget Revised'}
+                            {msg.actionTriggered.name === 'toggleEcoMode' && `Eco-Savings Mode ${msg.actionTriggered.args.enabled ? 'Activated' : 'Deactivated'}`}
+                            {msg.actionTriggered.name === 'recordHabitCheckIn' && 'Eco-Friendly Habit Logged'}
+                          </h4>
+                          <p className="text-[11px] text-slate-300 mt-1 leading-relaxed">
+                            {msg.actionTriggered.name === 'setAcTimer' && `The system registered an auto-shutoff timer for ${msg.actionTriggered.args.hours} hours on your Air Conditioner.`}
+                            {msg.actionTriggered.name === 'updateEnergyBudget' && `Modified monthly plan baseline energy spending limit target to $${msg.actionTriggered.args.monthlyLimit} HKD.`}
+                            {msg.actionTriggered.name === 'toggleEcoMode' && `Applied energy optimization state configurations to your virtual appliances.`}
+                            {msg.actionTriggered.name === 'recordHabitCheckIn' && `Logged check-in for habit: "${msg.actionTriggered.args.habitName}".`}
+                          </p>
+                          
+                          <div className="inline-flex items-center gap-1 mt-2.5 text-[10px] bg-emerald-500/10 text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-500/20 font-medium font-mono">
+                            🎖️ Level Reward: +{
+                              msg.actionTriggered.name === 'setAcTimer' ? '5' :
+                              msg.actionTriggered.name === 'updateEnergyBudget' ? '10' :
+                              msg.actionTriggered.name === 'toggleEcoMode' ? '5' :
+                              msg.actionTriggered.args.pointsAwarded || '15'
+                            } XP applied!
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
                 </div>
               </motion.div>
             ))}
@@ -140,7 +207,7 @@ const Tips: React.FC<TipsProps> = ({ t, userProfile, appliances, lang }) => {
                 <button
                   key={idx}
                   onClick={() => handleSend(undefined, suggestion)}
-                  className="bg-[#1f2937] hover:bg-[#374151] text-[#4ade80] border border-[#4ade80]/30 px-4 py-2 rounded-full text-sm font-medium transition-colors text-left"
+                  className="bg-[#1f2937] hover:bg-[#374151] text-[#4ade80] border border-[#4ade80]/30 px-4 py-2 rounded-full text-xs font-medium transition-colors text-left"
                 >
                   {suggestion}
                 </button>
