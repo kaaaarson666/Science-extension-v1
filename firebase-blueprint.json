@@ -14,7 +14,10 @@
         "apartmentUnit": { "type": "string", "enum": ["sqm", "sqft"] },
         "type": { "type": "string", "enum": ["Apartment", "House", "Studio"] },
         "monthlyBill": { "type": "number" },
-        "electricityPlan": { "type": "string" }
+        "electricityPlan": { "type": "string" },
+        "theme": { "type": "string", "enum": ["Forest Green", "Ocean Blue", "Solar Yellow"] },
+        "householdId": { "type": "string" },
+        "householdRole": { "type": "string", "enum": ["Admin", "Member"] }
       },
       "required": ["uid", "name", "householdSize", "apartmentSize", "apartmentUnit", "type", "monthlyBill", "electricityPlan"]
     },
@@ -31,7 +34,9 @@
         "power": { "type": "number" },
         "dailyUsage": { "type": "number" },
         "purchaseYear": { "type": "number" },
-        "efficiencyGrade": { "type": "string" }
+        "efficiencyGrade": { "type": "string" },
+        "acTimer": { "type": "number" },
+        "ecoModeEnabled": { "type": "boolean" }
       },
       "required": ["uid", "id", "type", "brand", "model", "power", "dailyUsage", "purchaseYear", "efficiencyGrade"]
     },
@@ -88,6 +93,46 @@
         }
       },
       "required": ["uid", "name", "points", "level", "badges"]
+    },
+    "Household": {
+      "title": "Household",
+      "description": "Family household synchronization data",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "inviteCode": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "goals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "targetReduction": { "type": "number" },
+              "currentProgress": { "type": "number" },
+              "status": { "type": "string", "enum": ["Active", "Completed", "Failed"] },
+              "createdAt": { "type": "number" }
+            }
+          }
+        },
+        "activityLog": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "userName": { "type": "string" },
+              "userUid": { "type": "string" },
+              "action": { "type": "string" },
+              "points": { "type": "number" },
+              "timestamp": { "type": "number" }
+            }
+          }
+        }
+      },
+      "required": ["id", "name", "inviteCode", "createdAt", "goals", "activityLog"]
     }
   },
   "firestore": {
@@ -106,6 +151,10 @@
     "/leaderboard/{userId}": {
       "schema": { "$ref": "#/entities/LeaderboardEntry" },
       "description": "Stores public leaderboard entries"
+    },
+    "/households/{householdId}": {
+      "schema": { "$ref": "#/entities/Household" },
+      "description": "Stores shared family household details"
     }
   }
 }

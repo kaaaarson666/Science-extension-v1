@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, Legend } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, Legend, Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis } from 'recharts';
 import { Translation, UserProfile, EnergyData, Appliance, UserStats } from '../types';
-import { Leaf, DollarSign, TrendingDown, Info, Target, ArrowRight, Sparkles, RefreshCw, Share2, Twitter, Facebook, MessageSquare, Copy, Check, X, Flame, Calendar, Activity, Bell, AlertTriangle, CheckCircle2, PiggyBank, Percent, Download, Battery, BatteryWarning, Database, Wifi, WifiOff, Cloud } from 'lucide-react';
+import { Leaf, DollarSign, TrendingDown, Info, Target, ArrowRight, Sparkles, RefreshCw, Share2, Twitter, Facebook, MessageSquare, Copy, Check, X, Flame, Calendar, Activity, Bell, AlertTriangle, CheckCircle2, PiggyBank, Percent, Download, Battery, BatteryWarning, Database, Wifi, WifiOff, Cloud, Plane, Zap, Lightbulb } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Card3D } from './Card3D';
 import { CarbonSimulator } from './CarbonSimulator';
 import { useSyncStatus } from '../hooks/useSyncStatus';
 import { PeriodDetailModal } from './PeriodDetailModal';
+import { QuickEcoTipModal } from './QuickEcoTipModal';
 
 interface DashboardProps {
   t: Translation;
@@ -452,6 +453,183 @@ const SYNC_TRANSLATIONS = {
   }
 };
 
+const HOLIDAY_TRANSLATIONS = {
+  en: {
+    title: 'Holiday Mode Control 🏖️',
+    subtitle: 'Going away? Simulate lower baseline energy consumption and view estimated vacation savings.',
+    toggleActive: 'Holiday Mode Active 🏖️',
+    toggleInactive: 'Enable Holiday Mode ✈️',
+    daysLabel: 'Planned Days Away',
+    daysCount: '{days} days',
+    normalUsage: 'Normal Consumption',
+    standbyUsage: 'Standby Baseline',
+    savingsSummary: 'Estimated Vacation Savings',
+    energySaved: 'Electricity Saved',
+    moneySaved: 'Bill Savings',
+    carbonReduced: 'CO₂ Reduced',
+    impactTip: 'Disconnecting phantom electronics before leaving your HK residence saves up to 15% on electrical standbys!',
+    standbyDesc: 'Only refrigerator & core system standby are active (simulated at 12% baseline).',
+    awayNotice: 'Safe Travels! Baseline tracking is dynamically minimized while you are away.',
+  },
+  zh: {
+    title: '度假省電模式 🏖️',
+    subtitle: '即將外出？模擬完全關閉部分家庭電器，並查看預估省下的能源與電費。',
+    toggleActive: '度假省電模式已啟動 🏖️',
+    toggleInactive: '啟動度假省電模式 ✈️',
+    daysLabel: '預設外出天數',
+    daysCount: '{days} 天',
+    normalUsage: '典型日常能耗',
+    standbyUsage: '低功耗待機底線',
+    savingsSummary: '度假期間預計省下資源',
+    energySaved: '預計節省電量',
+    moneySaved: '預計節省電費',
+    carbonReduced: '預計減少碳排',
+    impactTip: '出發前關閉並拔掉香港住宅中閒置的待用插頭，可有效省下高達 15% 的無形用能耗電！',
+    standbyDesc: '僅保留冰箱等必需安全底線電器（系統模擬預估為典型日常用能之 12%）。',
+    awayNotice: '出差旅行平安順利！度假期間系統內部的計量將動態縮減至待機核心值。',
+  },
+  jp: {
+    title: 'ホリデー（旅行）モード 🏖️',
+    subtitle: '長期不在ですか？家庭の家電を一時停止した際のご旅行中の電気代・待機電力の節約効果を計算します。',
+    toggleActive: 'ホリデーモード作動中 🏖️',
+    toggleInactive: 'ホリデーモードを有効化 ✈️',
+    daysLabel: '旅行予定日数',
+    daysCount: '{days} 日間',
+    normalUsage: '通常消費電力',
+    standbyUsage: '最小待機電力',
+    savingsSummary: 'ご不在中の推定節約効果',
+    energySaved: '推定削減電力量',
+    moneySaved: '推定節約電気代',
+    carbonReduced: 'CO₂削減見込み',
+    impactTip: '旅行中、不要な家電の主電源を遮断することで不要な待機電力を完璧にカットできます！',
+    standbyDesc: '冷蔵庫と基幹警備のみ稼働（通常の12%に自動シミュレート）。',
+    awayNotice: '良いご旅行を！不在期間中、月間の電気量インジケーターは最小値に調整されます。',
+  },
+  ko: {
+    title: '휴가 및 부재 모드 🏖️',
+    subtitle: '장기 출타 예정이신가요? 불필요 부하 기기를 가상 차단하여 절약 성능과 환경 기여량을 측정합니다.',
+    toggleActive: '휴가 모드 작동 중 🏖️',
+    toggleInactive: '휴가 모드 켜기 ✈️',
+    daysLabel: '예정된 부재 일수',
+    daysCount: '{days} 일',
+    normalUsage: '기존 동작 전력',
+    standbyUsage: '전원 차단 대기',
+    savingsSummary: '부재 중 기대 누적 절약량',
+    energySaved: '에너지 절감 예측',
+    moneySaved: '세금 절약 전망',
+    carbonReduced: '온실가스 감축량',
+    impactTip: '장기간 외출 시 미사용 전기 코드를 모두 뽑아두는 습관으로 도심 주택 standby 전하를 15% 줄일 수 있습니다!',
+    standbyDesc: '냉장고를 제외한 모든 장비 전력 차단 (12% 수준 자동 유지).',
+    awayNotice: '즐겁고 편안한 여행 되십시오! 부재중 예상 월간 소비 부담을 최소화 처리 중입니다.',
+  },
+};
+
+const SUMMARY_TABLE_TRANSLATIONS = {
+  en: {
+    title: 'Energy Summary Matrix',
+    subtitle: 'At-a-glance performance overview of your energy footprint and community efficiency bench comparison.',
+    colMonth: 'Billing Cycle',
+    colUsage: 'Energy Usage',
+    colCost: 'Cost & Bills',
+    colVsAvg: 'vs community',
+    colRating: 'Grade Rating',
+    statusExcellent: 'Excellent (Top 15%)',
+    statusGood: 'Efficient (Optimal)',
+    statusOver: 'Above Benchmark',
+    savingTip: 'Tip: Lowering usage below {avg} kWh can unlock further eco savings!',
+    emptyTitle: 'No Energy History Recorded Yet',
+    emptySubtitle: 'Add your appliances or record energy bills to reveal the summary footprint table.',
+    ecoRating: 'Eco Grade',
+  },
+  zh: {
+    title: '能耗數據簡要表',
+    subtitle: '直觀了解您的歷史用電、帳單花費，以及與社區平均用量的節能對比。',
+    colMonth: '結算月份',
+    colUsage: '耗電量',
+    colCost: '電費花費',
+    colVsAvg: '與社區對比',
+    colRating: '節能評級',
+    statusExcellent: '卓越 (領先 15%)',
+    statusGood: '高效 (良好範圍)',
+    statusOver: '超出基礎指標',
+    savingTip: '提示：將用電量控制在 {avg} kWh 以下可顯著降低碳排放並守護錢包！',
+    emptyTitle: '暫無歷史能耗紀錄',
+    emptySubtitle: '添加更多電器或紀錄電費單來生成數據分析摘要。',
+    ecoRating: '環保能效級別',
+  },
+  jp: {
+    title: 'エネルギー実績サマリー',
+    subtitle: '直近サイクルの電力消費量、請求額、および近隣コミュニティの平均値との比較。',
+    colMonth: '請求月',
+    colUsage: '消費電力量',
+    colCost: '電気料金',
+    colVsAvg: '近隣比較',
+    colRating: '省エネ評価',
+    statusExcellent: '最優秀 (上位15%)',
+    statusGood: '優良 (基準内)',
+    statusOver: '平均超過',
+    savingTip: 'ヒント：使用量を {avg} kWh 未満に下げて、追加のエコボーナスを獲得しましょう！',
+    emptyTitle: 'エネルギー履歴がありません',
+    emptySubtitle: 'アプライアンスを追加するか、伝票を記録すると統計が表示されます。',
+    ecoRating: 'エコ評価',
+  },
+  ko: {
+    title: '에너지 사용 요약',
+    subtitle: '최근 검증된 실적 주기별 전기 소비량, 총 부담요금 및 주거 단지 벤치마크 대비 성능 평가.',
+    colMonth: '정산 주기',
+    colUsage: '전력 사용량',
+    colCost: '부담 요금',
+    colVsAvg: '단지 비교',
+    colRating: '소비 등급',
+    statusExcellent: '최우수 (상위 15%)',
+    statusGood: '고효율 (안정권)',
+    statusOver: '벤치마크 초과',
+    savingTip: '팁: 월간 사용 총량을 {avg} kWh 미만으로 유지하여 기후 보호 기여를 높이세요!',
+    emptyTitle: '기록된 데이터가 존재하지 않습니다',
+    emptySubtitle: '새로운 가전을 등록하거나 월간 이용 실적을 기입하여 요약 대시보드를 생성하십시오.',
+    ecoRating: '에코 등급',
+  }
+};
+
+const RADAR_TRANSLATIONS = {
+  en: {
+    efficiency: 'Efficiency',
+    consistency: 'Consistency',
+    knowledge: 'Knowledge',
+    conservation: 'Conservation',
+    smartUsage: 'Smart Usage',
+    chartTitle: 'Eco Strengths Radar',
+    chartSubtitle: 'Dynamic visualization of your sustainable footprints.',
+  },
+  zh: {
+    efficiency: '節電效率',
+    consistency: '行為一致性',
+    knowledge: '環保知識',
+    conservation: '資源節約',
+    smartUsage: '智慧使用',
+    chartTitle: '綠色能力雷達圖',
+    chartSubtitle: '您在各項環保維度上的動態表現分析。',
+  },
+  jp: {
+    efficiency: '省エネ効率',
+    consistency: '継続・習慣',
+    knowledge: '環境知識',
+    conservation: '資源保護',
+    smartUsage: 'スマート利用',
+    chartTitle: 'エコ能力分析',
+    chartSubtitle: '環境貢献活動の多角的な評価グラフ。',
+  },
+  ko: {
+    efficiency: '에너지 효율',
+    consistency: '친환경 일관성',
+    knowledge: '환경 지식',
+    conservation: '에너지 절약',
+    smartUsage: '스마트 사용',
+    chartTitle: '에코 역량 분석',
+    chartSubtitle: '다양한 범주의 지속 가능한 실천 점수.',
+  }
+};
+
 const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appliances, onNavigateToAppliances, onRefreshData, stats, onUpdateStats, onUpdateProfile }) => {
   const hasData = energyData.length > 0;
 
@@ -473,6 +651,54 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
     return 'en';
   }, [t.welcome]);
 
+  const radarData = useMemo(() => {
+    const highGradCount = (appliances || []).filter(app => {
+      const g = String(app.efficiencyGrade || '').toUpperCase();
+      return ['1', '2', 'A', 'B', 'A+++', 'A++'].includes(g);
+    }).length;
+    const ecoCount = (appliances || []).filter(app => app.ecoModeEnabled).length;
+    const efficiencyScore = Math.min(100, Math.max(30, 45 + (highGradCount * 12) + (ecoCount * 10)));
+
+    const currentStreak = stats.streak || 0;
+    const checkInRecord = (stats.lastHabits || []).length;
+    const consistencyScore = Math.min(100, Math.max(35, 40 + (currentStreak * 15) + (checkInRecord * 10)));
+
+    const currentLevel = stats.level || 1;
+    const badgesUnlocking = (stats.badges || []).length;
+    const knowledgeScore = Math.min(100, Math.max(30, 35 + (currentLevel * 10) + (badgesUnlocking * 8)));
+
+    let conservationScore = 55;
+    if (energyData && energyData.length > 0) {
+      const latestMonth = energyData[energyData.length - 1];
+      if (latestMonth.usage < latestMonth.average) {
+        const diffRatio = (latestMonth.average - latestMonth.usage) / latestMonth.average;
+        conservationScore = Math.min(100, 60 + Math.round(diffRatio * 80));
+      } else {
+        const diffRatio = (latestMonth.usage - latestMonth.average) / latestMonth.average;
+        conservationScore = Math.max(20, 60 - Math.round(diffRatio * 40));
+      }
+    }
+
+    const timerAppliances = (appliances || []).filter(app => typeof app.acTimer === 'number' && app.acTimer > 0).length;
+    const smartUsageScore = Math.min(100, Math.max(30, 50 + (timerAppliances * 15) + (ecoCount * 8)));
+
+    const trans = RADAR_TRANSLATIONS[activeLang] || RADAR_TRANSLATIONS.en;
+
+    return [
+      { subject: trans.efficiency, value: efficiencyScore },
+      { subject: trans.consistency, value: consistencyScore },
+      { subject: trans.knowledge, value: knowledgeScore },
+      { subject: trans.conservation, value: conservationScore },
+      { subject: trans.smartUsage, value: smartUsageScore },
+    ];
+  }, [appliances, stats.streak, stats.lastHabits, stats.level, stats.badges, energyData, activeLang]);
+
+  const topStrengthName = useMemo(() => {
+    if (!radarData || radarData.length === 0) return '';
+    const sorted = [...radarData].sort((a, b) => b.value - a.value);
+    return sorted[0]?.subject || '';
+  }, [radarData]);
+
   const { status: syncStatus, lastSynced, isOnline, syncNow } = useSyncStatus({
     userId: userProfile.uid || 'guest',
     dataToSync: [userProfile, appliances, stats, energyData]
@@ -490,6 +716,49 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
   const [tempBudget, setTempBudget] = useState(userProfile.monthlyBill || 0);
 
   const [selectedInterval, setSelectedInterval] = useState<'weekly' | 'monthly' | 'yearly'>('monthly');
+  const [isEcoTipOpen, setIsEcoTipOpen] = useState(false);
+
+  // Holiday Mode States
+  const [isHolidayMode, setIsHolidayMode] = useState<boolean>(() => {
+    return localStorage.getItem('holiday_mode') === 'true';
+  });
+  const [plannedDaysAway, setPlannedDaysAway] = useState<number>(() => {
+    const cached = localStorage.getItem('holiday_days');
+    return cached ? parseInt(cached, 10) : 7;
+  });
+
+  const ht = HOLIDAY_TRANSLATIONS[activeLang] || HOLIDAY_TRANSLATIONS.en;
+
+  const toggleHolidayMode = () => {
+    setIsHolidayMode(prev => {
+      const next = !prev;
+      localStorage.setItem('holiday_mode', String(next));
+      return next;
+    });
+  };
+
+  const updatePlannedDaysAway = (days: number) => {
+    setPlannedDaysAway(days);
+    localStorage.setItem('holiday_days', String(days));
+  };
+
+  const holidayStats = useMemo(() => {
+    const normalDailyKWh = (appliances || []).reduce((sum, app) => sum + (app.power * app.dailyUsage), 0) || 10;
+    const standbyDailyKWh = normalDailyKWh * 0.12;
+    const dailyKWhSaved = normalDailyKWh - standbyDailyKWh;
+    
+    const kWhSaved = dailyKWhSaved * plannedDaysAway;
+    const costSaved = kWhSaved * 1.2;
+    const co2Saved = kWhSaved * 0.4;
+    
+    return {
+      normalDailyKWh,
+      standbyDailyKWh,
+      kWhSaved,
+      costSaved,
+      co2Saved
+    };
+  }, [appliances, plannedDaysAway]);
 
   const chartData = useMemo(() => {
     if (!energyData || energyData.length === 0) return [];
@@ -826,8 +1095,9 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
   }, [appliances]);
 
   const predictedBill = useMemo(() => {
-    return (appliances || []).reduce((sum, app) => sum + (app.power * app.dailyUsage * 30 * 1.2), 0);
-  }, [appliances]);
+    const normalBill = (appliances || []).reduce((sum, app) => sum + (app.power * app.dailyUsage * 30 * 1.2), 0);
+    return isHolidayMode ? normalBill * 0.12 : normalBill;
+  }, [appliances, isHolidayMode]);
 
   const topApplianceInfo = useMemo(() => {
     if (!appliances || appliances.length === 0) return null;
@@ -935,6 +1205,57 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
     const link = document.createElement('a');
     link.href = url;
     link.setAttribute('download', `energy-data-${activeLang}-${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleExportJSON = () => {
+    if (!energyData || !appliances) return;
+
+    const backupPayload = {
+      backupVersion: "1.0",
+      exportTimestamp: new Date().toISOString(),
+      userProfile: {
+        name: userProfile?.name || 'Eco Champion',
+        locale: activeLang,
+        monthlyBillTarget: userProfile?.monthlyBill || 0,
+        householdSize: userProfile?.householdSize || 1,
+        apartmentSize: userProfile?.apartmentSize || 0,
+        apartmentUnit: userProfile?.apartmentUnit || 'sqft',
+        apartmentType: userProfile?.type || 'Apartment'
+      },
+      statsSummary: {
+        currentLevel: stats?.level || 1,
+        accumulatedPoints: stats?.points || 0,
+        activeStreakDays: stats?.streak || 0,
+        badgesCount: stats?.badges?.length || 0,
+      },
+      energyHistory: energyData,
+      trackedAppliances: appliances.map(app => ({
+        id: app.id,
+        type: app.type,
+        brand: app.brand,
+        model: app.model,
+        powerKW: app.power,
+        dailyUsageHours: app.dailyUsage,
+        purchaseYear: app.purchaseYear,
+        efficiencyGrade: app.efficiencyGrade,
+        ecoModeEnabled: app.ecoModeEnabled,
+        acTimer: app.acTimer
+      })),
+      clientHolidayModeStatus: {
+        isHolidayModeActive: isHolidayMode,
+        plannedDaysAway: plannedDaysAway,
+      }
+    };
+
+    const jsonString = JSON.stringify(backupPayload, null, 2);
+    const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `energy-saving-history-backup-${activeLang}-${new Date().toISOString().split('T')[0]}.json`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -1096,7 +1417,7 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
                 <>
                   <button 
                     onClick={onNavigateToAppliances}
-                    className="bg-emerald-500 hover:bg-emerald-400 text-slate-900 px-8 py-4 rounded-2xl font-black text-lg transition-all shadow-xl shadow-emerald-500/20 active:scale-95 flex items-center gap-3 cursor-pointer"
+                    className="liquid-gel-btn text-white px-8 py-4 rounded-2xl font-black text-lg transition-all active:scale-95 flex items-center gap-3 cursor-pointer"
                   >
                     {t.goToAppliances}
                     <ArrowRight size={20} />
@@ -1113,7 +1434,7 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
                 <>
                   <button 
                     onClick={() => setIsShareModalOpen(true)}
-                    className="bg-emerald-500 hover:bg-emerald-400 text-slate-900 px-8 py-4 rounded-2xl font-black text-lg transition-all shadow-xl shadow-emerald-500/20 active:scale-95 flex items-center gap-2.5 cursor-pointer"
+                    className="liquid-gel-btn text-white px-8 py-4 rounded-2xl font-black text-lg transition-all active:scale-95 flex items-center gap-2.5 cursor-pointer"
                   >
                     <Share2 size={20} />
                     <span>{isChinese ? '分享節電成果' : 'Share My Savings'}</span>
@@ -1126,12 +1447,172 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
                   </button>
                 </>
               )}
+
+              {/* Quick Eco-tip Button trigger */}
+              <button
+                onClick={() => setIsEcoTipOpen(true)}
+                className="bg-[#0b131e]/90 hover:bg-slate-800 text-theme-accent border border-theme-accent-alpha-20 hover:border-theme-accent/40 px-6 py-4 rounded-2xl font-black text-base transition-all active:scale-95 flex items-center gap-2.5 shadow-lg cursor-pointer"
+              >
+                <Lightbulb size={18} className="text-[#fbbf24] animate-pulse" />
+                <span>{isChinese ? '快捷節能貼士' : 'Quick Eco-Tip'}</span>
+              </button>
             </div>
           </div>
           <div className="hidden lg:block relative pr-8">
              <div className="w-64 h-64 bg-indigo-500/10 rounded-full animate-pulse blur-3xl absolute inset-0 transform translate-x-10" />
              <LogoIllustration />
           </div>
+        </div>
+      </motion.div>
+
+      {/* Concise Energy Summary Matrix Table */}
+      <motion.div
+        variants={itemVariants}
+        className="rounded-[2.5rem] border p-8 bg-[#0f172a]/80 border-slate-800 relative overflow-hidden shadow-2xl transition-all duration-500 hover:border-emerald-500/10"
+      >
+        {/* Glow Effects */}
+        <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-10 -left-10 w-64 h-64 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative z-10 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="p-3 bg-emerald-500/10 text-emerald-400 border border-emerald-500/15 rounded-2xl animate-pulse">
+                <Activity size={24} />
+              </div>
+              <div>
+                <h3 className="text-xl font-black text-white tracking-tight">
+                  {(SUMMARY_TABLE_TRANSLATIONS[activeLang] || SUMMARY_TABLE_TRANSLATIONS.en).title}
+                </h3>
+                <p className="text-slate-400 text-xs font-medium">
+                  {(SUMMARY_TABLE_TRANSLATIONS[activeLang] || SUMMARY_TABLE_TRANSLATIONS.en).subtitle}
+                </p>
+              </div>
+            </div>
+            {/* Quick Average Info Badge */}
+            <div className="bg-[#0a1118] border border-slate-800 px-4 py-2 rounded-2xl flex items-center gap-2 self-start md:self-auto text-xs font-bold text-slate-300">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              <span>
+                {activeLang === 'zh' ? '社區指標範圍' : activeLang === 'jp' ? 'コミュニティ標準' : activeLang === 'ko' ? '단지 표준 평점' : 'Community Bench'}
+              </span>
+            </div>
+          </div>
+
+          {!hasData ? (
+            <div className="text-center p-12 bg-slate-900/40 rounded-3xl border border-slate-800/80 space-y-3">
+              <Info className="mx-auto text-slate-500" size={32} />
+              <h4 className="text-sm font-bold text-slate-300">
+                {(SUMMARY_TABLE_TRANSLATIONS[activeLang] || SUMMARY_TABLE_TRANSLATIONS.en).emptyTitle}
+              </h4>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                {(SUMMARY_TABLE_TRANSLATIONS[activeLang] || SUMMARY_TABLE_TRANSLATIONS.en).emptySubtitle}
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-3xl border border-slate-800/60 bg-slate-950/40">
+              <table className="w-full text-left border-collapse min-w-[600px]">
+                <thead>
+                  <tr className="border-b border-slate-800 bg-[#0d1525]/60 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                    <th className="px-6 py-4.5">
+                      {(SUMMARY_TABLE_TRANSLATIONS[activeLang] || SUMMARY_TABLE_TRANSLATIONS.en).colMonth}
+                    </th>
+                    <th className="px-6 py-4.5 text-right">
+                      {(SUMMARY_TABLE_TRANSLATIONS[activeLang] || SUMMARY_TABLE_TRANSLATIONS.en).colUsage}
+                    </th>
+                    <th className="px-6 py-4.5 text-right">
+                      {(SUMMARY_TABLE_TRANSLATIONS[activeLang] || SUMMARY_TABLE_TRANSLATIONS.en).colCost}
+                    </th>
+                    <th className="px-6 py-4.5 text-center">
+                      {(SUMMARY_TABLE_TRANSLATIONS[activeLang] || SUMMARY_TABLE_TRANSLATIONS.en).colVsAvg}
+                    </th>
+                    <th className="px-6 py-4.5 text-center">
+                      {(SUMMARY_TABLE_TRANSLATIONS[activeLang] || SUMMARY_TABLE_TRANSLATIONS.en).colRating}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-900/60 font-semibold text-xs text-slate-300">
+                  {energyData.slice(-6).map((item, idx) => {
+                    const diffPct = Math.round(((item.usage - item.average) / item.average) * 100);
+                    const isBelow = item.usage <= item.average;
+                    const isExcellent = item.usage <= item.average * 0.85;
+
+                    let ratingBadge = '';
+                    let ratingText = '';
+                    let badgeColor = '';
+                    
+                    if (isExcellent) {
+                      ratingBadge = 'Grade A';
+                      ratingText = (SUMMARY_TABLE_TRANSLATIONS[activeLang] || SUMMARY_TABLE_TRANSLATIONS.en).statusExcellent;
+                      badgeColor = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+                    } else if (isBelow) {
+                      ratingBadge = 'Grade B';
+                      ratingText = (SUMMARY_TABLE_TRANSLATIONS[activeLang] || SUMMARY_TABLE_TRANSLATIONS.en).statusGood;
+                      badgeColor = 'bg-teal-500/10 text-teal-400 border-teal-500/20';
+                    } else {
+                      ratingBadge = 'Grade C';
+                      ratingText = (SUMMARY_TABLE_TRANSLATIONS[activeLang] || SUMMARY_TABLE_TRANSLATIONS.en).statusOver;
+                      badgeColor = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+                    }
+
+                    return (
+                      <tr 
+                        key={item.month + idx} 
+                        className="hover:bg-slate-900/30 transition-colors"
+                      >
+                        <td className="px-6 py-4 font-bold text-white text-sm">
+                          {item.month}
+                        </td>
+                        <td className="px-6 py-4 text-right font-mono text-slate-200">
+                          <span className="text-sm font-bold">{item.usage.toLocaleString()}</span>
+                          <span className="text-[10px] text-slate-500 ml-1 font-sans">kWh</span>
+                        </td>
+                        <td className="px-6 py-4 text-right font-mono text-emerald-400">
+                          <span className="text-sm font-bold">${item.cost.toLocaleString()}</span>
+                          <span className="text-[10px] text-emerald-600 ml-0.5 font-sans">HKD</span>
+                        </td>
+                        <td className="px-6 py-4 text-center">
+                          {isBelow ? (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400 bg-emerald-500/5 px-2.5 py-1 rounded-xl border border-emerald-500/10">
+                              <TrendingDown size={12} className="text-emerald-400" />
+                              <span>{Math.abs(diffPct)}% {(SUMMARY_TABLE_TRANSLATIONS[activeLang] || SUMMARY_TABLE_TRANSLATIONS.en).statusGood.split(' ')[0]}</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-400 bg-rose-500/5 px-2.5 py-1 rounded-xl border border-rose-500/10">
+                              <AlertTriangle size={12} className="text-rose-400" />
+                              <span>{diffPct}% Above Benchmark</span>
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-6 py-4 text-center">
+                          <div className="flex flex-col items-center justify-center gap-1">
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] uppercase font-black tracking-wider border ${badgeColor}`}>
+                              {ratingBadge}
+                            </span>
+                            <span className="text-[10px] font-medium text-slate-500 leading-none">
+                              {ratingText}
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+
+              {/* Dynamic Tip Banner */}
+              {energyData.length > 0 && (
+                <div className="bg-[#0b1420] border-t border-slate-800/80 px-6 py-3.5 flex items-center gap-2.5 text-slate-400 text-xs font-medium">
+                  <Lightbulb size={14} className="text-[#4ade80] shrink-0" />
+                  <span>
+                    {(SUMMARY_TABLE_TRANSLATIONS[activeLang] || SUMMARY_TABLE_TRANSLATIONS.en).savingTip.replace(
+                      '{avg}', 
+                      String(Math.round(energyData[energyData.length - 1].average))
+                    )}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </motion.div>
 
@@ -1557,6 +2038,185 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
         </div>
       </motion.div>
 
+      {/* Holiday Mode Control Panel */}
+      <motion.div
+        variants={itemVariants}
+        className={`rounded-[2.5rem] p-8 border relative overflow-hidden shadow-2xl transition-all duration-500 ${
+          isHolidayMode 
+            ? 'bg-[#0b1b1e]/90 border-teal-500/40 shadow-[0_0_40px_rgba(20,184,166,0.12)] ring-1 ring-teal-500/15'
+            : 'bg-slate-950/20 border-slate-800'
+        }`}
+      >
+        {isHolidayMode ? (
+          <div className="absolute top-0 right-0 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
+        ) : (
+          <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
+        )}
+        
+        <div className="relative z-10">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-6">
+            <div className="flex items-center gap-4">
+              <div className={`p-3 rounded-2xl border transition-all ${
+                isHolidayMode 
+                  ? 'bg-teal-500/10 text-teal-400 border-teal-500/20' 
+                  : 'bg-slate-800/80 text-slate-400 border-slate-700/80'
+              }`}>
+                <Plane size={24} className={isHolidayMode ? 'animate-bounce' : ''} />
+              </div>
+              <div>
+                <h3 className="text-xl font-black text-white tracking-tight">
+                  {ht.title}
+                </h3>
+                <p className="text-slate-400 text-xs font-medium">{ht.subtitle}</p>
+              </div>
+            </div>
+
+            {/* Toggle Switch Button */}
+            <button
+              onClick={toggleHolidayMode}
+              className={`px-5 py-3 rounded-2xl font-black text-xs uppercase tracking-widest transition-all active:scale-95 flex items-center gap-2 border cursor-pointer ${
+                isHolidayMode
+                  ? 'bg-gradient-to-r from-teal-500 via-emerald-500 to-cyan-500 text-slate-950 border-teal-400/50 hover:shadow-[0_0_20px_rgba(20,184,166,0.35)]'
+                  : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-white'
+              }`}
+            >
+              <div className={`w-2.5 h-2.5 rounded-full ${isHolidayMode ? 'bg-slate-950 animate-pulse' : 'bg-slate-500'}`} />
+              <span>{isHolidayMode ? ht.toggleActive : ht.toggleInactive}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+            {/* Left Parameters Control */}
+            <div className="lg:col-span-5 bg-slate-900/60 rounded-3xl border border-slate-800/80 p-6 flex flex-col justify-between space-y-6">
+              <div className="space-y-4">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-widest block mb-1">
+                  {ht.daysLabel}
+                </span>
+                
+                {/* Quick Selection Buttons */}
+                <div className="grid grid-cols-4 gap-2">
+                  {[3, 7, 14, 30].map((d) => (
+                    <button
+                      key={d}
+                      onClick={() => updatePlannedDaysAway(d)}
+                      className={`py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                        plannedDaysAway === d
+                          ? 'bg-teal-500/15 border-teal-500/40 text-teal-300'
+                          : 'bg-slate-950 border-slate-900 text-slate-500 hover:border-slate-800 hover:text-slate-400'
+                      }`}
+                    >
+                      {d}d
+                    </button>
+                  ))}
+                </div>
+
+                {/* Days Slider */}
+                <div className="space-y-2 pt-2">
+                  <div className="flex justify-between text-xs font-bold text-slate-400">
+                    <span>1 day</span>
+                    <span className="text-xs font-black text-teal-400 bg-teal-500/10 px-2 py-0.5 rounded-lg border border-teal-500/20">
+                      {ht.daysCount.replace('{days}', String(plannedDaysAway))}
+                    </span>
+                    <span>60 days</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="1"
+                    max="60"
+                    value={plannedDaysAway}
+                    onChange={(e) => updatePlannedDaysAway(parseInt(e.target.value, 10))}
+                    className="w-full accent-teal-500 bg-slate-950 h-2 rounded-lg cursor-pointer appearance-none border border-slate-800"
+                  />
+                </div>
+              </div>
+
+              {/* Baseline Comparison */}
+              <div className="border-t border-slate-800/60 pt-4 space-y-3">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-slate-500 font-bold uppercase tracking-wider">{ht.normalUsage}</span>
+                  <span className="text-slate-300 font-bold font-mono">{holidayStats.normalDailyKWh.toFixed(1)} kWh/d</span>
+                </div>
+                <div className="flex justify-between items-center text-xs text-teal-400">
+                  <span className="text-teal-500 font-bold uppercase tracking-wider">{ht.standbyUsage}</span>
+                  <span className="font-black font-mono">{holidayStats.standbyDailyKWh.toFixed(1)} kWh/d</span>
+                </div>
+                <p className="text-[10px] text-slate-500 font-semibold leading-relaxed">
+                  {isHolidayMode ? ht.standbyDesc : ht.impactTip}
+                </p>
+              </div>
+            </div>
+
+            {/* Right Savings Projection Summary */}
+            <div className="lg:col-span-7 bg-slate-900/40 rounded-3xl border border-slate-800/80 p-6 flex flex-col justify-between relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-56 h-56 bg-teal-500/5 rounded-full blur-2xl pointer-events-none" />
+              <div className="space-y-4">
+                <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                  {ht.savingsSummary}
+                </h4>
+
+                {/* Savings Metrics Row */}
+                <div className="grid grid-cols-3 gap-3">
+                  {/* Electricity Savings (kWh) */}
+                  <div className="bg-slate-950/60 border border-slate-800/80 p-4 rounded-2xl text-center space-y-1 hover:border-teal-500/20 transition-all">
+                    <div className="text-teal-400 font-bold text-lg leading-none flex items-center justify-center gap-1">
+                      <Zap size={14} className="text-teal-400 text-xs inline animate-pulse" />
+                      <span>{holidayStats.kWhSaved.toFixed(1)}</span>
+                    </div>
+                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider leading-tight">
+                      {ht.energySaved}
+                    </p>
+                    <p className="text-[9px] text-slate-500 font-mono">kWh</p>
+                  </div>
+
+                  {/* Financial Savings (HKD) */}
+                  <div className="bg-slate-950/60 border border-slate-800/80 p-4 rounded-2xl text-center space-y-1 hover:border-emerald-500/20 transition-all font-mono">
+                    <div className="text-emerald-400 font-black text-lg leading-none flex items-center justify-center gap-0.5">
+                      <DollarSign size={14} className="text-emerald-400 text-xs inline" />
+                      <span>{holidayStats.costSaved.toFixed(0)}</span>
+                    </div>
+                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider leading-tight font-sans">
+                      {ht.moneySaved}
+                    </p>
+                    <p className="text-[9px] text-slate-500 font-mono">HKD</p>
+                  </div>
+
+                  {/* Carbon Offset (kg CO2) */}
+                  <div className="bg-slate-950/60 border border-slate-800/80 p-4 rounded-2xl text-center space-y-1 hover:border-cyan-500/20 transition-all">
+                    <div className="text-cyan-400 font-bold text-lg leading-none flex items-center justify-center gap-1">
+                      <Leaf size={14} className="text-cyan-400 text-xs inline" />
+                      <span>{holidayStats.co2Saved.toFixed(1)}</span>
+                    </div>
+                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider leading-tight">
+                      {ht.carbonReduced}
+                    </p>
+                    <p className="text-[9px] text-slate-500 font-mono">kg CO₂</p>
+                  </div>
+                </div>
+
+                {isHolidayMode ? (
+                  <motion.div 
+                    initial={{ opacity: 0, scale: 0.98 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="p-4 rounded-2xl bg-teal-500/5 border border-teal-500/20 flex items-start gap-3 mt-4"
+                  >
+                    <div className="p-1 rounded bg-teal-500/10 text-teal-400 shrink-0">
+                      <Check size={16} />
+                    </div>
+                    <p className="text-xs text-teal-200/90 leading-relaxed font-semibold">
+                      {ht.awayNotice}
+                    </p>
+                  </motion.div>
+                ) : (
+                  <div className="p-4 rounded-2xl bg-slate-950/40 border border-slate-800/60 text-slate-400 text-xs leading-relaxed font-semibold">
+                    {ht.impactTip}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+
       {/* Daily Habits Check-In Tracker */}
       <motion.div 
         variants={itemVariants} 
@@ -1565,9 +2225,9 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
         <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -left-10 -bottom-10 w-64 h-64 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
         
-        <div className="relative z-10 flex flex-col lg:flex-row gap-8 items-stretch">
+        <div className="relative z-10 flex flex-col lg:grid lg:grid-cols-12 gap-8 items-stretch">
           {/* Streak Flame Side */}
-          <div className="flex-1 bg-slate-900/35 backdrop-blur-md rounded-3xl border border-white/5 p-6 md:p-8 flex flex-col justify-between relative overflow-hidden">
+          <div className="lg:col-span-4 bg-slate-900/35 backdrop-blur-md rounded-3xl border border-white/5 p-6 md:p-8 flex flex-col justify-between relative overflow-hidden">
             <div>
               <div className="flex items-center gap-3 mb-6">
                 <div className="p-2.5 rounded-xl bg-orange-500/10 text-orange-400 border border-orange-500/20">
@@ -1622,8 +2282,66 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
             </div>
           </div>
 
+          {/* Radar Chart Strengths Matrix */}
+          <div className="lg:col-span-4 bg-slate-900/35 backdrop-blur-md rounded-3xl border border-white/5 p-6 flex flex-col justify-between relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-48 h-48 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+            
+            <div>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2.5 rounded-xl bg-teal-500/10 text-teal-400 border border-teal-500/20 animate-pulse">
+                  <Target size={18} />
+                </div>
+                <h4 className="text-lg font-black tracking-tight text-white">
+                  {(RADAR_TRANSLATIONS[activeLang] || RADAR_TRANSLATIONS.en).chartTitle}
+                </h4>
+              </div>
+              <p className="text-slate-400 text-xs font-semibold leading-relaxed mb-4">
+                {(RADAR_TRANSLATIONS[activeLang] || RADAR_TRANSLATIONS.en).chartSubtitle}
+              </p>
+
+              {/* Recharts Radar Chart */}
+              <div className="flex items-center justify-center h-[180px] w-full my-1 select-none font-sans">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RadarChart cx="50%" cy="50%" outerRadius="62%" data={radarData}>
+                    <PolarGrid stroke="#334155" strokeDasharray="3 3" />
+                    <PolarAngleAxis 
+                      dataKey="subject" 
+                      tick={{ fill: '#94a3b8', fontSize: 9, fontWeight: 700 }}
+                    />
+                    <PolarRadiusAxis 
+                      angle={30} 
+                      domain={[0, 100]} 
+                      tick={false}
+                      axisLine={false}
+                    />
+                    <Radar
+                      name="Eco Capability"
+                      dataKey="value"
+                      stroke="#10b981"
+                      fill="#10b981"
+                      fillOpacity={0.25}
+                    />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Strength badge */}
+            <div className="border-t border-slate-800/60 pt-4 mt-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-500 font-bold uppercase tracking-wider">
+                  {activeLang === 'zh' ? '主導強項' : activeLang === 'jp' ? '主な強み' : activeLang === 'ko' ? '주요 강점' : 'Primary Strength'}
+                </span>
+                <span className="text-emerald-400 font-extrabold flex items-center gap-1.5 bg-emerald-500/5 px-2.5 py-1 rounded-xl border border-emerald-500/10 shadow-sm">
+                  <Sparkles size={11} className="text-emerald-400" />
+                  <span>{topStrengthName}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
           {/* Habit Check-In list */}
-          <div className="flex-[1.3] flex flex-col justify-between">
+          <div className="lg:col-span-4 flex flex-col justify-between">
             <div>
               <div className="mb-6">
                 <h3 className="text-2xl font-black tracking-tight text-white mb-2">{l.trackerTitle}</h3>
@@ -1888,6 +2606,14 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
                   >
                     <Download size={15} className="text-emerald-500 stroke-[2.5]" />
                     <span>{activeLang === 'zh' ? '匯出 CSV' : activeLang === 'jp' ? 'CSV出力' : activeLang === 'ko' ? 'CSV 내보내기' : 'Export CSV'}</span>
+                  </button>
+                  <button 
+                    onClick={handleExportJSON}
+                    className="flex items-center gap-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/40 text-indigo-700 px-4 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] active:scale-[0.98] shadow-sm shadow-indigo-500/5 cursor-pointer"
+                    title={activeLang === 'zh' ? '備份個人歷史數據為 JSON 格式' : activeLang === 'jp' ? '履歴をJSONでバックアップします' : activeLang === 'ko' ? '사용 이력을 JSON으로 백업합니다' : 'Backup your usage tracking history to JSON'}
+                  >
+                    <Database size={15} className="text-indigo-500 stroke-[2.5]" />
+                    <span>{activeLang === 'zh' ? '備份 JSON' : activeLang === 'jp' ? 'JSONバックアップ' : activeLang === 'ko' ? 'JSON 백업' : 'Backup JSON'}</span>
                   </button>
                   {onRefreshData && (
                     <button 
@@ -2412,13 +3138,23 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
                 <div className="w-1.5 h-8 bg-teal-500 rounded-full" />
                 {(TABLE_TRANSLATIONS[activeLang] || TABLE_TRANSLATIONS.en).title}
               </h3>
-              <button 
-                onClick={handleExportCSV}
-                className="flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/40 text-emerald-700 px-4 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] active:scale-[0.98] shadow-sm shadow-emerald-500/5 cursor-pointer"
-              >
-                <Download size={15} className="text-emerald-500 stroke-[2.5]" />
-                <span>{activeLang === 'zh' ? '下載 CSV' : activeLang === 'jp' ? 'CSVダウンロード' : activeLang === 'ko' ? 'CSV 다운로드' : 'Download CSV'}</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button 
+                  onClick={handleExportCSV}
+                  className="flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/40 text-emerald-700 px-4 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] active:scale-[0.98] shadow-sm shadow-emerald-500/5 cursor-pointer"
+                >
+                  <Download size={15} className="text-emerald-500 stroke-[2.5]" />
+                  <span>{activeLang === 'zh' ? '下載 CSV' : activeLang === 'jp' ? 'CSVダウンロード' : activeLang === 'ko' ? 'CSV 다운로드' : 'Download CSV'}</span>
+                </button>
+                <button 
+                  onClick={handleExportJSON}
+                  className="flex items-center gap-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/40 text-indigo-700 px-4 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] active:scale-[0.98] shadow-sm shadow-indigo-500/5 cursor-pointer"
+                  title={activeLang === 'zh' ? '備份為 JSON' : activeLang === 'jp' ? 'JSONバックアップ' : activeLang === 'ko' ? 'JSON 백업' : 'Backup as JSON'}
+                >
+                  <Database size={15} className="text-indigo-500 stroke-[2.5]" />
+                  <span>{activeLang === 'zh' ? '備份 JSON' : activeLang === 'jp' ? 'JSONバックアップ' : activeLang === 'ko' ? 'JSON 백업' : 'Backup JSON'}</span>
+                </button>
+              </div>
             </div>
             <p className="text-slate-500 text-sm font-medium mb-6">
               {(TABLE_TRANSLATIONS[activeLang] || TABLE_TRANSLATIONS.en).subtitle}
@@ -2664,6 +3400,15 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
         activeLang={activeLang}
         selectedInterval={selectedInterval}
         userProfile={userProfile}
+      />
+
+      <QuickEcoTipModal
+        stats={stats}
+        onUpdateStats={onUpdateStats}
+        lang={activeLang}
+        isChinese={isChinese}
+        manualTrigger={isEcoTipOpen}
+        onManualClose={() => setIsEcoTipOpen(false)}
       />
     </motion.div>
   );

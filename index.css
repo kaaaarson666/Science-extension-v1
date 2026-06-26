@@ -8,6 +8,123 @@
   --color-indigo-flare: #10b981; /* High Emerald Green */
 }
 
+/* Default Theme (Forest Green) settings */
+:root, body, .theme-forest {
+  --color-cosmic-bg: #010603;
+  --color-emerald-neon: #34d399;
+  --color-indigo-flare: #10b981;
+  --color-theme-accent: #10b981;
+  --color-theme-accent-hover: #34d399;
+  --theme-accent-alpha-08: rgba(16, 185, 129, 0.08);
+  --theme-accent-alpha-10: rgba(16, 185, 129, 0.1);
+  --theme-accent-alpha-15: rgba(16, 185, 129, 0.15);
+  --theme-accent-alpha-20: rgba(16, 185, 129, 0.2);
+  --theme-accent-alpha-30: rgba(16, 185, 129, 0.3);
+  --theme-accent-alpha-45: rgba(52, 211, 153, 0.45);
+  --theme-accent-shadow: rgba(52, 211, 153, 0.5);
+  --theme-gradient-start: rgba(16, 185, 129, 0.15);
+  --theme-gradient-mid: rgba(6, 182, 212, 0.05);
+  --theme-gradient-end: rgba(16, 185, 129, 0.01);
+}
+
+/* Ocean Blue Theme settings */
+body.theme-ocean, .theme-ocean {
+  --color-cosmic-bg: #01030a;
+  --color-emerald-neon: #38bdf8;
+  --color-indigo-flare: #0ea5e9;
+  --color-theme-accent: #0ea5e9;
+  --color-theme-accent-hover: #38bdf8;
+  --theme-accent-alpha-08: rgba(14, 165, 233, 0.08);
+  --theme-accent-alpha-10: rgba(14, 165, 233, 0.1);
+  --theme-accent-alpha-15: rgba(14, 165, 233, 0.15);
+  --theme-accent-alpha-20: rgba(14, 165, 233, 0.2);
+  --theme-accent-alpha-30: rgba(14, 165, 233, 0.3);
+  --theme-accent-alpha-45: rgba(56, 189, 248, 0.45);
+  --theme-accent-shadow: rgba(56, 189, 248, 0.5);
+  --theme-gradient-start: rgba(14, 165, 233, 0.15);
+  --theme-gradient-mid: rgba(99, 102, 241, 0.05);
+  --theme-gradient-end: rgba(14, 165, 233, 0.01);
+}
+
+/* Solar Yellow Theme settings */
+body.theme-solar, .theme-solar {
+  --color-cosmic-bg: #0c0601;
+  --color-emerald-neon: #fbbf24;
+  --color-indigo-flare: #f59e0b;
+  --color-theme-accent: #f59e0b;
+  --color-theme-accent-hover: #fbbf24;
+  --theme-accent-alpha-08: rgba(245, 158, 11, 0.08);
+  --theme-accent-alpha-10: rgba(245, 158, 11, 0.1);
+  --theme-accent-alpha-15: rgba(245, 158, 11, 0.15);
+  --theme-accent-alpha-20: rgba(245, 158, 11, 0.2);
+  --theme-accent-alpha-30: rgba(245, 158, 11, 0.3);
+  --theme-accent-alpha-45: rgba(251, 191, 36, 0.45);
+  --theme-accent-shadow: rgba(251, 191, 36, 0.5);
+  --theme-gradient-start: rgba(245, 158, 11, 0.15);
+  --theme-gradient-mid: rgba(234, 88, 12, 0.05);
+  --theme-gradient-end: rgba(245, 158, 11, 0.01);
+}
+
+/* Custom dynamic eco-theme classes */
+.text-theme-accent {
+  color: var(--color-theme-accent) !important;
+}
+
+.text-theme-accent-hover:hover {
+  color: var(--color-theme-accent-hover) !important;
+}
+
+.bg-theme-accent {
+  background-color: var(--color-theme-accent) !important;
+}
+
+.bg-theme-accent-hover:hover {
+  background-color: var(--color-theme-accent-hover) !important;
+}
+
+.bg-theme-accent-alpha-08 {
+  background-color: var(--theme-accent-alpha-08) !important;
+}
+
+.bg-theme-accent-alpha-10 {
+  background-color: var(--theme-accent-alpha-10) !important;
+}
+
+.bg-theme-accent-alpha-20 {
+  background-color: var(--theme-accent-alpha-20) !important;
+}
+
+.bg-theme-accent-alpha-30 {
+  background-color: var(--theme-accent-alpha-30) !important;
+}
+
+.border-theme-accent {
+  border-color: var(--color-theme-accent) !important;
+}
+
+.border-theme-accent-alpha-10 {
+  border-color: var(--theme-accent-alpha-10) !important;
+}
+
+.border-theme-accent-alpha-15 {
+  border-color: var(--theme-accent-alpha-15) !important;
+}
+
+.border-theme-accent-alpha-20 {
+  border-color: var(--theme-accent-alpha-20) !important;
+}
+
+.text-theme-gradient {
+  background-image: linear-gradient(to right, var(--color-indigo-flare), var(--color-emerald-neon)) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+
+.bg-theme-gradient-glow {
+  background-image: linear-gradient(to bottom right, var(--theme-gradient-start), var(--theme-gradient-mid), var(--theme-gradient-end)) !important;
+}
+
 body {
   background-color: var(--color-cosmic-bg);
   color: #f1f5f9;
@@ -50,18 +167,198 @@ body {
   mix-blend-mode: overlay;
 }
 
-/* Glassmorphism Panel styles */
-.premium-glass {
-  background: rgba(15, 23, 42, 0.35);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+/* Glassmorphism Liquid Glass Panel styles (Apple OS style) */
+.premium-glass,
+.liquid-glass {
+  background: rgba(15, 23, 42, 0.45) !important;
+  backdrop-filter: blur(30px) saturate(210%) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(210%) !important;
+  
+  /* Specular reflections & inner 3D depth of Aqua Glass */
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.35) !important; /* Specular top glow edge */
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.45) !important;     /* Ground shadow edge */
+  
+  /* Multi-layered shadow system for organic physical depth */
+  box-shadow: 
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),                          /* Upper reflection */
+    inset 0 12px 28px 0 rgba(255, 255, 255, 0.04),                     /* Volumetric depth */
+    inset 0 -12px 20px -8px rgba(0, 0, 0, 0.25),                       /* Darkened base refraction */
+    0 4px 6px -1px rgba(0, 0, 0, 0.15),
+    0 12px 36px -4px rgba(0, 0, 0, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.02) !important;                    /* Edge definition */
+  
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  position: relative !important;
+  overflow: hidden !important;
 }
 
-.premium-glass-hover:hover {
-  border-color: rgba(16, 185, 129, 0.15);
-  box-shadow: 0 12px 40px 0 rgba(16, 185, 129, 0.08);
+/* Glass panel gloss reflection overlay sheen */
+.liquid-glass::before,
+.premium-glass::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.04) 50%,
+    rgba(255, 255, 255, 0) 100%
+  ) !important;
+  pointer-events: none;
+  z-index: 10;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+  opacity: 0.85;
+}
+
+.premium-glass-hover:hover,
+.liquid-glass-interactive:hover {
+  transform: translateY(-4px) scale(1.015) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  border-top-color: rgba(255, 255, 255, 0.6) !important;
+  background: rgba(15, 23, 42, 0.52) !important;
+  box-shadow: 
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.35),
+    inset 0 16px 36px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -10px 24px -6px rgba(0, 0, 0, 0.3),
+    0 20px 48px -6px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Automatically enhance standard page panels to liquid glass */
+.bg-\[\#111827\] {
+  background: rgba(15, 23, 42, 0.48) !important;
+  backdrop-filter: blur(28px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+  border-color: rgba(255, 255, 255, 0.07) !important;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow: 
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    inset 0 10px 24px 0 rgba(255, 255, 255, 0.03),
+    0 10px 30px -5px rgba(0, 0, 0, 0.4) !important;
+  position: relative !important;
+  transition: all 0.3s ease;
+}
+
+.bg-\[\#111827\]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 45%;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.03) 50%,
+    rgba(255, 255, 255, 0) 100%
+  ) !important;
+  pointer-events: none;
+  z-index: 10;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+
+/* Enhance high contrast panel containers and slate-950/45 panels */
+.bg-slate-950\/45,
+.glass-panel-heavy {
+  background: rgba(8, 13, 28, 0.55) !important;
+  backdrop-filter: blur(32px) saturate(220%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(220%) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.32) !important;
+  box-shadow: 
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    inset 0 14px 32px 0 rgba(255, 255, 255, 0.04),
+    0 12px 36px 0 rgba(0, 0, 0, 0.45) !important;
+  position: relative !important;
+  transition: all 0.3s ease;
+}
+
+.bg-slate-950\/45::before,
+.glass-panel-heavy::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 45%;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(15, 23, 42, 0.02) 50%,
+    rgba(15, 23, 42, 0) 100%
+  ) !important;
+  pointer-events: none;
+  z-index: 10;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+
+/* Apple Aqua Liquid Gel / Glass Button styles */
+.liquid-gel-btn {
+  background: linear-gradient(
+    to bottom,
+    var(--color-theme-accent-hover) 0%,
+    var(--color-theme-accent) 50%,
+    var(--color-theme-accent) 100%
+  ) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.25) !important;
+  border-top: 2px solid rgba(255, 255, 255, 0.6) !important;
+  border-bottom: 2px solid rgba(0, 0, 0, 0.4) !important;
+  border-radius: 14px !important;
+  box-shadow: 
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.4),
+    inset 0 8px 12px 0 rgba(255, 255, 255, 0.25),
+    inset 0 -8px 12px 0 rgba(0, 0, 0, 0.15),
+    0 4px 15px rgba(0, 0, 0, 0.35),
+    0 0 12px var(--theme-accent-shadow) !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  color: #ffffff !important;
+  position: relative !important;
+  overflow: hidden !important;
+  transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1) !important;
+}
+
+.liquid-gel-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 3%;
+  right: 3%;
+  height: 42%;
+  border-radius: 9px;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.1) 100%
+  ) !important;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.liquid-gel-btn:hover {
+  transform: translateY(-2px) scale(1.03) !important;
+  filter: brightness(1.12) !important;
+  box-shadow: 
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.5),
+    inset 0 10px 16px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -10px 16px 0 rgba(0, 0, 0, 0.2),
+    0 8px 25px rgba(0, 0, 0, 0.45),
+    0 0 20px var(--theme-accent-shadow) !important;
+}
+
+.liquid-gel-btn:active {
+  transform: translateY(1px) scale(0.98) !important;
+  filter: brightness(0.92) !important;
+  box-shadow: 
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    inset 0 4px 8px 0 rgba(0, 0, 0, 0.4),
+    0 2px 5px rgba(0, 0, 0, 0.3) !important;
 }
 
 /* Cinematic Entry Sequence animation */

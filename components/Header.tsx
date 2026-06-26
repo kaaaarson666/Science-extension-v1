@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { Zap, Menu, Globe, Star, Award, ChevronDown, LogOut, Bell, AlertTriangle, Check, PiggyBank, Sparkles } from 'lucide-react';
+import { Zap, Menu, Globe, Star, Award, ChevronDown, LogOut, Bell, AlertTriangle, Check, PiggyBank, Sparkles, Wifi, WifiOff } from 'lucide-react';
 import { Language, LANGUAGES, Translation, UserStats, UserProfile, Appliance } from '../types';
 import { auth } from '../firebase';
 import { signOut } from 'firebase/auth';
@@ -32,8 +32,20 @@ const Header: React.FC<HeaderProps> = ({ lang, setLang, activeTab, setActiveTab,
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
   const [isLangOpen, setIsLangOpen] = React.useState(false);
   const [isNotifOpen, setIsNotifOpen] = React.useState(false);
+  const [isOnline, setIsOnline] = React.useState(navigator.onLine);
   const langDropdownRef = useRef<HTMLDivElement>(null);
   const notifDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -75,19 +87,20 @@ const Header: React.FC<HeaderProps> = ({ lang, setLang, activeTab, setActiveTab,
     { id: 'appliances', label: t.appliances },
     { id: 'leaderboard', label: t.leaderboard },
     { id: 'tips', label: t.tips },
+    { id: 'family', label: lang === 'zh' ? '家庭節能' : lang === 'jp' ? 'ファミリー' : lang === 'ko' ? '가족 허브' : 'Family Hub' },
   ];
 
   return (
     <nav className="sticky top-4 z-[100] max-w-6xl mx-auto px-4 pointer-events-none">
-      <div className="bg-slate-950/45 border border-white/5 backdrop-blur-2xl rounded-[1.8rem] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.8)] pointer-events-auto overflow-visible relative transition-all duration-300 hover:border-emerald-500/20">
+      <div className="bg-slate-950/45 border border-white/5 backdrop-blur-2xl rounded-[1.8rem] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.8)] pointer-events-auto overflow-visible relative transition-all duration-300 hover:border-theme-accent/20">
         <div className="max-w-6xl mx-auto px-6 md:px-8">
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
             <div className="flex items-center gap-3 cursor-pointer group" onClick={() => setActiveTab('dashboard')}>
-              <div className="bg-slate-950/80 p-1.5 rounded-xl border border-white/10 shadow-sm group-hover:border-[#4ade80]/50 transition-colors flex items-center justify-center w-8 h-8">
+              <div className="bg-slate-950/80 p-1.5 rounded-xl border border-white/10 shadow-sm group-hover:border-theme-accent-hover/50 transition-colors flex items-center justify-center w-8 h-8">
                 <GlassesIcon />
               </div>
-              <span className="font-display font-medium text-lg text-[#f0fdf4] tracking-tight hidden lg:block group-hover:text-emerald-400 transition-colors">
+              <span className="font-display font-medium text-lg text-[#f0fdf4] tracking-tight hidden lg:block group-hover:text-theme-accent-hover transition-colors">
                 {t.title}
               </span>
             </div>
@@ -105,10 +118,14 @@ const Header: React.FC<HeaderProps> = ({ lang, setLang, activeTab, setActiveTab,
                   {activeTab === item.id && (
                     <motion.div
                       layoutId="activeTab"
-                      className="absolute inset-0 bg-emerald-500/10 rounded-xl border border-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.15)]"
+                      className="absolute inset-0 bg-theme-accent-alpha-20/30 backdrop-blur-md rounded-xl border border-theme-accent/30 shadow-md overflow-hidden"
                       transition={{ type: "spring", stiffness: 350, damping: 25 }}
                       style={{ zIndex: -1 }}
-                    />
+                    >
+                      {/* Specular glass reflection line standard to Apple OS */}
+                      <div className="absolute inset-x-0 top-0 h-[1.5px] bg-white/45" />
+                      <div className="absolute inset-x-0 bottom-0 top-[45%] bg-gradient-to-t from-white/0 to-white/12" />
+                    </motion.div>
                   )}
                   <span className="relative z-10">{item.label}</span>
                 </button>
@@ -117,15 +134,32 @@ const Header: React.FC<HeaderProps> = ({ lang, setLang, activeTab, setActiveTab,
 
             {/* Right Section */}
             <div className="flex items-center gap-4">
+              {/* Connectivity Shield for HK Signal Dropouts */}
+              <div className="flex items-center">
+                {isOnline ? (
+                  <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] text-theme-accent-hover font-medium bg-theme-accent-alpha-10 border border-theme-accent-alpha-20" title="HK Grid Connected - Safe Sync">
+                    <Wifi size={12} />
+                    <span>HK Online</span>
+                  </div>
+                ) : ( 
+                  <div 
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] text-amber-300 font-semibold bg-amber-500/15 border border-amber-500/30 animate-pulse cursor-pointer"
+                    title="HK Structural Signal Drop: Local Offline Guard Active. All data remains saved locally!"
+                  >
+                    <WifiOff size={12} className="text-amber-400" />
+                    <span>Signal Dropped (Offline)</span>
+                  </div>
+                )}
+              </div>
+
               {/* Gamification Stats */}
               <div className="hidden sm:flex items-center bg-[#0d1117] rounded-lg px-3 py-1.5 gap-3 border border-white/10">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-[#9ca3af]">
                   <Star size={12} className="text-[#f59e0b] fill-current" />
                   Lv. {stats.level}
                 </div>
-                <div className="w-px h-3 bg-white/10" />
-                <div className="flex items-center gap-1.5 text-xs font-medium text-[#9ca3af]">
-                  <Award size={12} className="text-[#4ade80]" />
+                                <div className="flex items-center gap-1.5 text-xs font-medium text-[#9ca3af]">
+                  <Award size={12} className="text-theme-accent" />
                   {stats.points} Pts
                 </div>
               </div>
@@ -158,7 +192,7 @@ const Header: React.FC<HeaderProps> = ({ lang, setLang, activeTab, setActiveTab,
                             setIsLangOpen(false);
                           }}
                           className={`w-full text-left px-4 py-2 text-xs font-medium transition-colors ${
-                            lang === code ? 'text-[#4ade80] bg-[#4ade80]/10' : 'text-[#9ca3af] hover:bg-white/5 hover:text-[#f0fdf4]'
+                            lang === code ? 'text-theme-accent bg-theme-accent-alpha-10' : 'text-[#9ca3af] hover:bg-white/5 hover:text-[#f0fdf4]'
                           }`}
                         >
                           {label}

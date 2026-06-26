@@ -11,6 +11,47 @@ export interface UserProfile {
   type: 'Apartment' | 'House' | 'Studio';
   monthlyBill: number; // HKD
   electricityPlan: string;
+  theme?: 'Forest Green' | 'Ocean Blue' | 'Solar Yellow';
+  householdId?: string; // Link to shared household
+  householdRole?: 'Admin' | 'Member'; // Role within household
+}
+
+export interface HouseholdMember {
+  uid: string;
+  name: string;
+  avatar?: string;
+  role: 'Admin' | 'Member';
+  points: number;
+  joinedAt: number;
+  monthlySavings?: number; // kWh saved
+}
+
+export interface HouseholdGoal {
+  id: string;
+  title: string;
+  targetReduction: number; // percentage reduction goal, e.g. 15%
+  currentProgress: number; // current percentage reduction
+  status: 'Active' | 'Completed' | 'Failed';
+  createdAt: number;
+}
+
+export interface HouseholdActivityLog {
+  id: string;
+  userName: string;
+  userUid: string;
+  action: string; // e.g. "marked 'Turn off standby power' as Completed!"
+  points: number;
+  timestamp: number;
+}
+
+export interface HouseholdData {
+  id: string;
+  name: string;
+  inviteCode: string; // unique short code, e.g. EF49AG
+  createdAt: number;
+  goals: HouseholdGoal[];
+  activityLog: HouseholdActivityLog[];
+  members?: HouseholdMember[]; // for runtime/UI convenience
 }
 
 export interface EnergyData {

@@ -96,12 +96,15 @@ service cloud.firestore {
     }
 
     function isValidUserProfile(data) {
-      return hasOnlyAllowedFields(['uid', 'name', 'email', 'avatar', 'householdSize', 'apartmentSize', 'apartmentUnit', 'type', 'monthlyBill', 'electricityPlan']) &&
+      return hasOnlyAllowedFields(['uid', 'name', 'email', 'avatar', 'householdSize', 'apartmentSize', 'apartmentUnit', 'type', 'monthlyBill', 'electricityPlan', 'theme', 'householdId', 'householdRole']) &&
              hasRequiredFields(['uid', 'name', 'householdSize', 'apartmentSize', 'apartmentUnit', 'type', 'monthlyBill', 'electricityPlan']) &&
              data.uid is string && data.uid.size() > 0 && data.uid.size() < 100 &&
              data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
              isValidOptionalString('email', 0, 100) &&
              isValidOptionalString('avatar', 0, 500) &&
+             isValidOptionalString('theme', 0, 100) &&
+             isValidOptionalString('householdId', 0, 100) &&
+             (!('householdRole' in data) || data.householdRole in ['Admin', 'Member']) &&
              data.householdSize is number && data.householdSize >= 0 &&
              data.apartmentSize is number && data.apartmentSize >= 0 &&
              data.apartmentUnit in ['sqm', 'sqft'] &&
@@ -110,8 +113,24 @@ service cloud.firestore {
              data.electricityPlan is string && data.electricityPlan.size() >= 0 && data.electricityPlan.size() < 100;
     }
 
+    function isValidHousehold(data) {
+      return hasOnlyAllowedFields(['id', 'name', 'inviteCode', 'createdAt', 'goals', 'activityLog']) &&
+             hasRequiredFields(['id', 'name', 'inviteCode', 'createdAt', 'goals', 'activityLog']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 150 &&
+             data.inviteCode is string && data.inviteCode.size() > 0 && data.inviteCode.size() < 20 &&
+             data.createdAt is number &&
+             data.goals is list &&
+             data.activityLog is list;
+    }
+
+    function isHouseholdMember(householdId) {
+      return isAuthenticated() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.householdId == householdId;
+    }
+
     function isValidAppliance(data) {
-      return hasOnlyAllowedFields(['uid', 'id', 'type', 'brand', 'model', 'power', 'dailyUsage', 'purchaseYear', 'efficiencyGrade']) &&
+      return hasOnlyAllowedFields(['uid', 'id', 'type', 'brand', 'model', 'power', 'dailyUsage', 'purchaseYear', 'efficiencyGrade', 'acTimer', 'ecoModeEnabled']) &&
              hasRequiredFields(['uid', 'id', 'type', 'brand', 'model', 'power', 'dailyUsage', 'purchaseYear', 'efficiencyGrade']) &&
              data.uid is string && data.uid.size() > 0 && data.uid.size() < 100 &&
              data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
@@ -121,7 +140,9 @@ service cloud.firestore {
              data.power is number && data.power >= 0 &&
              data.dailyUsage is number && data.dailyUsage >= 0 && data.dailyUsage <= 24 &&
              data.purchaseYear is number && data.purchaseYear >= 1900 && data.purchaseYear <= 2100 &&
-             data.efficiencyGrade is string && data.efficiencyGrade.size() > 0 && data.efficiencyGrade.size() < 10;
+             data.efficiencyGrade is string && data.efficiencyGrade.size() > 0 && data.efficiencyGrade.size() < 10 &&
+             (!('acTimer' in data) || (data.acTimer is number && data.acTimer >= 0)) &&
+             (!('ecoModeEnabled' in data) || (data.ecoModeEnabled is bool));
     }
 
     function isValidUserStats(data) {
@@ -180,6 +201,13 @@ service cloud.firestore {
       allow create: if isOwner(userId) && isValidLeaderboardEntry(request.resource.data) && uidUnchanged();
       allow update: if isOwner(userId) && isValidLeaderboardEntry(request.resource.data) && uidNotModified();
       allow delete: if isOwner(userId);
+    }
+
+    match /households/{householdId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidHousehold(request.resource.data);
+      allow update: if isAuthenticated() && isValidHousehold(request.resource.data);
+      allow delete: if isAuthenticated() && isHouseholdMember(householdId);
     }
   }
 }

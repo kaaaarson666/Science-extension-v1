@@ -405,7 +405,11 @@ export const CarbonSimulator: React.FC<CarbonSimulatorProps> = ({
                           animate={{ scale: 1, y: 0 }}
                           transition={{ delay: transitionDelay, type: 'spring', stiffness: 80 }}
                           className={`relative ${sizeClass} cursor-pointer flex justify-center`}
-                          whileHover={{ scale: 1.15, rotate: [0, -3, 3, 0] }}
+                          whileHover={{ 
+                            scale: 1.15, 
+                            rotate: [0, -3, 3, 0],
+                            transition: { type: 'keyframes', ease: 'easeInOut', duration: 0.3 }
+                          }}
                         >
                           {type === 0 ? (
                             // Conifer tree

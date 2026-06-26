@@ -1,5 +1,6 @@
 {
-  "name": "Science Extension",
-  "description": "A personalized app designed for Hong Kong users to track electricity usage, get smart appliance analysis, and receive tailored energy saving tips to reduce monthly bills and preserve the earth.",
-  "requestFramePermissions": []
+  "name": "SmartPower Monitor (智电管家)",
+  "description": "An intelligent platform to track household electricity usage, analyze appliance efficiency, and provide personalized energy-saving insights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

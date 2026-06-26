@@ -1,6 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 
-export const LiveBackground: React.FC = () => {
+interface LiveBackgroundProps {
+  theme?: string;
+}
+
+export const LiveBackground: React.FC<LiveBackgroundProps> = ({ theme = 'theme-forest' }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mouseRef = useRef({ x: 0, y: 0, targetX: 0, targetY: 0, active: false, speed: 0 });
   const trailRef = useRef<{ x: number; y: number }[]>([]);
@@ -25,6 +29,10 @@ export const LiveBackground: React.FC = () => {
     let animationFrameId: number;
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
+
+    // Theme identification
+    const isOcean = theme === 'theme-ocean';
+    const isSolar = theme === 'theme-solar';
 
     // Watch for window resize
     const handleResize = () => {
@@ -56,12 +64,28 @@ export const LiveBackground: React.FC = () => {
         for (let i = 0; i < spawnCount; i++) {
           const angle = Math.random() * Math.PI * 2;
           const speed = Math.random() * 1.5 + 0.5;
-          const colors = [
+          let colors = [
             'rgba(52, 211, 153, 0.85)', // Mint Green
             'rgba(110, 231, 183, 0.8)',  // Fresh Lime Light
             'rgba(16, 185, 129, 0.75)',  // Emerald Green
             'rgba(251, 191, 36, 0.7)'    // Sun Gold Accent
           ];
+          if (isOcean) {
+            colors = [
+              'rgba(56, 189, 248, 0.85)', // Sky Blue
+              'rgba(14, 165, 233, 0.8)',  // Ocean Blue
+              'rgba(6, 182, 212, 0.75)',  // Cyan Accent
+              'rgba(99, 102, 241, 0.7)'   // Lavendar Star
+            ];
+          } else if (isSolar) {
+            colors = [
+              'rgba(251, 191, 36, 0.85)', // Gold Yellow
+              'rgba(245, 158, 11, 0.8)',  // Pure Sun Amber
+              'rgba(249, 115, 22, 0.75)', // Radiant Orange
+              'rgba(239, 68, 68, 0.7)'    // Warm Red Fire
+            ];
+          }
+
           const color = colors[Math.floor(Math.random() * colors.length)];
           particlesRef.current.push({
             x: e.clientX,
@@ -106,7 +130,7 @@ export const LiveBackground: React.FC = () => {
         vx: 0.14,
         vy: -0.1,
         radius: Math.min(width, height) * 0.3,
-        color: 'rgba(52, 211, 153, 0.09)', // Mint/Emerald Core
+        color: isOcean ? 'rgba(14, 165, 233, 0.09)' : isSolar ? 'rgba(245, 158, 11, 0.09)' : 'rgba(52, 211, 153, 0.09)',
         alpha: 0.8,
         pulseSpeed: 0.004,
         pulsePhase: 0,
@@ -117,7 +141,7 @@ export const LiveBackground: React.FC = () => {
         vx: -0.1,
         vy: 0.14,
         radius: Math.min(width, height) * 0.34,
-        color: 'rgba(16, 185, 129, 0.07)', // Pure Emerald Green
+        color: isOcean ? 'rgba(6, 182, 212, 0.07)' : isSolar ? 'rgba(251, 191, 36, 0.07)' : 'rgba(16, 185, 129, 0.07)',
         alpha: 0.7,
         pulseSpeed: 0.003,
         pulsePhase: Math.PI / 3,
@@ -128,7 +152,7 @@ export const LiveBackground: React.FC = () => {
         vx: 0.08,
         vy: 0.08,
         radius: Math.min(width, height) * 0.28,
-        color: 'rgba(163, 230, 53, 0.05)', // Fresh Lime
+        color: isOcean ? 'rgba(99, 102, 241, 0.05)' : isSolar ? 'rgba(239, 68, 68, 0.05)' : 'rgba(163, 230, 53, 0.05)',
         alpha: 0.6,
         pulseSpeed: 0.004,
         pulsePhase: Math.PI / 1.5,
@@ -139,14 +163,14 @@ export const LiveBackground: React.FC = () => {
         vx: -0.11,
         vy: -0.07,
         radius: Math.min(width, height) * 0.22,
-        color: 'rgba(6, 182, 212, 0.05)', // Electric Ocean Blue
+        color: isOcean ? 'rgba(14, 116, 144, 0.05)' : isSolar ? 'rgba(249, 115, 22, 0.05)' : 'rgba(6, 182, 212, 0.05)',
         alpha: 0.5,
         pulseSpeed: 0.005,
         pulsePhase: Math.PI * 1.2,
       },
     ];
 
-    // Define bio-leaves
+    // Define bio-leaves / elements
     interface BioLeaf {
       x: number;
       y: number;
@@ -167,6 +191,21 @@ export const LiveBackground: React.FC = () => {
     const leafCount = 14;
     for (let i = 0; i < leafCount; i++) {
       const depth = 0.2 + (i / leafCount) * 0.8; // Structured layering
+      
+      let leafColor = `rgba(16, 185, 129, ${0.03 + depth * 0.1})`; // Lush organic emerald
+      let borderColor = `rgba(52, 211, 153, ${0.08 + depth * 0.16})`; // Mint outlines
+      let veinColor = `rgba(110, 231, 183, ${0.06 + depth * 0.12})`; // Midrib highlights
+      
+      if (isOcean) {
+        leafColor = `rgba(6, 182, 212, ${0.03 + depth * 0.15})`; // Translucent underwater seaweed
+        borderColor = `rgba(14, 165, 233, ${0.08 + depth * 0.2})`; // Ocean blue
+        veinColor = `rgba(56, 189, 248, ${0.06 + depth * 0.15})`; // Aqua midrib
+      } else if (isSolar) {
+        leafColor = `rgba(245, 158, 11, ${0.03 + depth * 0.15})`; // Golden sunshine foliage
+        borderColor = `rgba(251, 191, 36, ${0.08 + depth * 0.2})`; // Solar yellow outlines
+        veinColor = `rgba(249, 115, 22, ${0.06 + depth * 0.15})`; // Harvest orange veins
+      }
+
       leaves.push({
         x: Math.random() * width,
         y: Math.random() * height,
@@ -178,9 +217,9 @@ export const LiveBackground: React.FC = () => {
         swaySpeed: 0.001 + Math.random() * 0.003,
         size: (24 + Math.random() * 32) * depth,
         depth,
-        color: `rgba(16, 185, 129, ${0.03 + depth * 0.1})`, // Lush organic emerald
-        borderColor: `rgba(52, 211, 153, ${0.08 + depth * 0.16})`, // Mint outlines
-        veinColor: `rgba(110, 231, 183, ${0.06 + depth * 0.12})` // Midrib vein highlights
+        color: leafColor,
+        borderColor: borderColor,
+        veinColor: veinColor
       });
     }
 
@@ -201,13 +240,21 @@ export const LiveBackground: React.FC = () => {
     const sporeCount = 22;
     for (let i = 0; i < sporeCount; i++) {
       const depth = 0.3 + Math.random() * 0.7;
+      let sporeColor = Math.random() > 0.4 ? 'rgba(52, 211, 153, 0.35)' : 'rgba(251, 191, 36, 0.25)';
+      
+      if (isOcean) {
+        sporeColor = Math.random() > 0.4 ? 'rgba(6, 182, 212, 0.35)' : 'rgba(59, 130, 246, 0.25)';
+      } else if (isSolar) {
+        sporeColor = Math.random() > 0.4 ? 'rgba(251, 191, 36, 0.35)' : 'rgba(249, 115, 22, 0.25)';
+      }
+
       spores.push({
         x: Math.random() * width,
         y: Math.random() * height,
         vx: (Math.random() * 0.1 - 0.05) * depth,
         vy: -(0.08 + Math.random() * 0.14) * depth, // gentle upward heat drift
         radius: (3.5 + Math.random() * 7) * depth,
-        color: Math.random() > 0.4 ? 'rgba(52, 211, 153, 0.35)' : 'rgba(251, 191, 36, 0.25)', // emerald or gold
+        color: sporeColor,
         pulsePhase: Math.random() * Math.PI * 2,
         pulseSpeed: 0.008 + Math.random() * 0.015,
         depth
@@ -216,8 +263,12 @@ export const LiveBackground: React.FC = () => {
 
     // Animation loop
     const animate = () => {
-      // Clear backdrop with deep velvet/dark fresh emerald-obsidian tone
-      ctx.fillStyle = '#010502';
+      // Clear backdrop based on eco theme
+      let bgStyle = '#010502';
+      if (isOcean) bgStyle = '#01030a';
+      else if (isSolar) bgStyle = '#0c0601';
+
+      ctx.fillStyle = bgStyle;
       ctx.fillRect(0, 0, width, height);
 
       // Smooth pointer glow tracking (lerp positioning)
@@ -287,13 +338,10 @@ export const LiveBackground: React.FC = () => {
         ctx.save();
 
         // High-end glass depth blurring using native canvas-filters if supported
-        // Checks if standard canvas filters exist
         if ('filter' in ctx && !prefersReducedMotion) {
-          // Deeper leaves (depth -> 0) are drastically blurred, close leaves (depth -> 1.0) are sharp
           const blurPx = Math.max(0, Math.floor((1.0 - leaf.depth) * 10));
           ctx.filter = `blur(${blurPx}px)`;
         } else {
-          // Fallback of opacity modification
           ctx.globalAlpha = leaf.depth * 0.8;
         }
 
@@ -307,7 +355,6 @@ export const LiveBackground: React.FC = () => {
 
         ctx.beginPath();
         ctx.moveTo(0, leaf.size * 0.5);
-        // Beautiful leaf blade shape
         ctx.bezierCurveTo(
           -leaf.size * 0.45, leaf.size * 0.2,
           -leaf.size * 0.5, -leaf.size * 0.35,
@@ -426,7 +473,7 @@ export const LiveBackground: React.FC = () => {
           const pt = trailRef.current[i];
           ctx.lineTo(pt.x, pt.y);
         }
-        ctx.strokeStyle = 'rgba(52, 211, 153, 0.018)';
+        ctx.strokeStyle = isOcean ? 'rgba(14, 165, 233, 0.018)' : isSolar ? 'rgba(245, 158, 11, 0.018)' : 'rgba(52, 211, 153, 0.018)';
         ctx.lineWidth = 42;
         ctx.stroke();
 
@@ -442,13 +489,13 @@ export const LiveBackground: React.FC = () => {
 
           const lineWidth = progress * 6.0;
           ctx.lineWidth = Math.max(0.5, lineWidth);
-          ctx.strokeStyle = `rgba(110, 231, 183, ${progress * 0.22})`; // Lime light
+          ctx.strokeStyle = isOcean ? `rgba(56, 189, 248, ${progress * 0.22})` : isSolar ? `rgba(251, 191, 36, ${progress * 0.22})` : `rgba(110, 231, 183, ${progress * 0.22})`; // Lime/sky/sun gold light
           ctx.stroke();
 
           ctx.save();
           // High glow neon accent core
           ctx.shadowBlur = 10;
-          ctx.shadowColor = '#34d399';
+          ctx.shadowColor = isOcean ? '#0ea5e9' : isSolar ? '#f59e0b' : '#34d399';
           ctx.lineWidth = Math.max(0.1, lineWidth * 0.35);
           ctx.strokeStyle = `rgba(255, 255, 255, ${progress * 0.5})`;
           ctx.stroke();
@@ -468,9 +515,19 @@ export const LiveBackground: React.FC = () => {
           mouse.y,
           glowRadius
         );
-        radialGlow.addColorStop(0, 'rgba(52, 211, 153, 0.09)'); // Mint center
-        radialGlow.addColorStop(0.35, 'rgba(16, 185, 129, 0.04)'); // Emerald inner halo
-        radialGlow.addColorStop(0.7, 'rgba(251, 191, 36, 0.015)'); // Warm Sun Gold background bleed
+        if (isOcean) {
+          radialGlow.addColorStop(0, 'rgba(14, 165, 233, 0.09)'); // Sky center
+          radialGlow.addColorStop(0.35, 'rgba(6, 182, 212, 0.04)'); // Cyan inner halo
+          radialGlow.addColorStop(0.7, 'rgba(99, 102, 241, 0.015)'); // Indigo bleed
+        } else if (isSolar) {
+          radialGlow.addColorStop(0, 'rgba(251, 191, 36, 0.09)'); // Solar gold center
+          radialGlow.addColorStop(0.35, 'rgba(245, 158, 11, 0.04)'); // Gold-amber inner halo
+          radialGlow.addColorStop(0.7, 'rgba(239, 68, 68, 0.015)'); // Fire-red bleed
+        } else {
+          radialGlow.addColorStop(0, 'rgba(52, 211, 153, 0.09)'); // Mint center
+          radialGlow.addColorStop(0.35, 'rgba(16, 185, 129, 0.04)'); // Emerald inner halo
+          radialGlow.addColorStop(0.7, 'rgba(251, 191, 36, 0.015)'); // Warm Sun Gold background bleed
+        }
         radialGlow.addColorStop(1, 'rgba(1, 5, 2, 0)');
 
         ctx.fillStyle = radialGlow;
@@ -490,7 +547,7 @@ export const LiveBackground: React.FC = () => {
       ctx.stroke();
 
       // Mirror reflection right arc
-      ctx.strokeStyle = 'rgba(52, 211, 153, 0.006)';
+      ctx.strokeStyle = isOcean ? 'rgba(14, 165, 233, 0.006)' : isSolar ? 'rgba(245, 158, 11, 0.006)' : 'rgba(52, 211, 153, 0.006)';
       ctx.beginPath();
       ctx.arc(width * 0.85, -height * 0.5, Math.max(width, height) * 1.2, Math.PI * 0.2, Math.PI * 0.9);
       ctx.stroke();
@@ -501,7 +558,10 @@ export const LiveBackground: React.FC = () => {
       const gridYStart = height * 0.45;
       for (let y = gridYStart; y < height; y += step) {
         const fade = (y - gridYStart) / (height - gridYStart);
-        ctx.strokeStyle = `rgba(52, 211, 153, ${fade * 0.035})`;
+        let gridColor = 'rgba(52, 211, 153, ';
+        if (isOcean) gridColor = 'rgba(14, 165, 233, ';
+        else if (isSolar) gridColor = 'rgba(245, 158, 11, ';
+        ctx.strokeStyle = `${gridColor}${fade * 0.035})`;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, y);
@@ -524,7 +584,7 @@ export const LiveBackground: React.FC = () => {
       document.removeEventListener('mouseleave', handleMouseLeave);
       cancelAnimationFrame(animationFrameId);
     };
-  }, []);
+  }, [theme]);
 
   return (
     <canvas

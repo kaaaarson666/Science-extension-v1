@@ -7,6 +7,7 @@ import Tips from './components/Tips';
 import Appliances from './components/Appliances';
 import Login from './components/Login';
 import Onboarding from './components/Onboarding';
+import { FamilyHub } from './components/FamilyHub';
 import { LANGUAGES, Language, UserProfile, UserStats, Appliance, EnergyData } from './types';
 import { TRANSLATIONS, BADGES, calculateCurrentMonthEnergy } from './constants';
 import { auth, db } from './firebase';
@@ -67,6 +68,20 @@ function App() {
     });
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    // Sync theme class to body for scrollbar/canvas/body transition coloring
+    const themeName = userProfile.theme || 'Forest Green';
+    const activeThemeClass = 
+      themeName === 'Ocean Blue' ? 'theme-ocean' :
+      themeName === 'Solar Yellow' ? 'theme-solar' :
+      'theme-forest';
+    
+    // Remove previous theme classes
+    document.body.classList.remove('theme-forest', 'theme-ocean', 'theme-solar');
+    // Add current theme class
+    document.body.classList.add(activeThemeClass);
+  }, [userProfile.theme]);
 
   const loadUserData = async (uid: string, user: any) => {
     try {
@@ -586,16 +601,40 @@ function App() {
       case 'leaderboard':
         return <Leaderboard t={t} currentUserId={userId} userProfile={userProfile} stats={stats} />;
       case 'tips':
-        return <Tips t={t} userProfile={userProfile} appliances={appliances} lang={lang} onTriggerAIAction={onTriggerAIAction} />;
+        return (
+          <Tips 
+            t={t} 
+            userProfile={userProfile} 
+            appliances={appliances} 
+            lang={lang} 
+            onTriggerAIAction={onTriggerAIAction} 
+            stats={stats}
+            onAddPoints={addPoints}
+          />
+        );
+      case 'family':
+        return (
+          <FamilyHub
+            t={t}
+            currentUserId={userId}
+            userProfile={userProfile}
+            onProfileUpdate={onUpdateProfile}
+          />
+        );
       default:
         return <Dashboard t={t} userProfile={userProfile} energyData={energyData} appliances={appliances} onNavigateToAppliances={() => setActiveTab('appliances')} onRefreshData={() => handleDataRefresh()} stats={stats} onUpdateStats={onUpdateStats} onUpdateProfile={onUpdateProfile} />;
     }
   };
 
+  const activeThemeClass = 
+    userProfile.theme === 'Ocean Blue' ? 'theme-ocean' :
+    userProfile.theme === 'Solar Yellow' ? 'theme-solar' :
+    'theme-forest';
+
   if (!isLoggedIn) {
     return (
-      <div className="font-sans text-[#f0fdf4] relative min-h-screen">
-        <LiveBackground />
+      <div className={`font-sans text-[#f0fdf4] relative min-h-screen ${activeThemeClass}`}>
+        <LiveBackground theme={activeThemeClass} />
         <div className="film-grain" />
         <Login t={t} onLogin={handleLogin} />
       </div>
@@ -603,9 +642,9 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col font-sans relative text-[#f1f5f9] selection:bg-emerald-500/30 selection:text-emerald-200">
+    <div className={`min-h-screen flex flex-col font-sans relative text-[#f1f5f9] selection:bg-[#10b981]/30 selection:text-white ${activeThemeClass}`}>
       {/* Immersive background layers */}
-      <LiveBackground />
+      <LiveBackground theme={activeThemeClass} />
       <div className="film-grain" />
 
       {showOnboarding && (

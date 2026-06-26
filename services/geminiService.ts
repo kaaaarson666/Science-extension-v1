@@ -37,11 +37,8 @@ export const getEnergyAdvice = async (
     `;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.1-pro-preview',
+      model: 'gemini-3.5-flash',
       contents: prompt,
-      config: {
-        thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH }
-      }
     });
     return response.text || "Could not generate advice.";
   } catch (error) {
@@ -59,7 +56,7 @@ export interface ChatAdvisorResponse {
 
 const setAcTimerTool = {
   name: "setAcTimer",
-  description: "Set an auto-off sleep timer (in hours) for an Air Conditioner to automatically shut down and conserve electricity.",
+  description: "Set an auto-off sleep timer (in hours) for an Air Conditioner. ONLY call this tool when the user explicitly requests to set an AC timer or schedule a shutdown.",
   parameters: {
     type: "OBJECT",
     properties: {
@@ -78,7 +75,7 @@ const setAcTimerTool = {
 
 const updateEnergyBudgetTool = {
   name: "updateEnergyBudget",
-  description: "Update the user's target monthly bill saving budget in HKD.",
+  description: "Update the user's target monthly bill saving budget in HKD. ONLY call this tool when the user explicitly requests to update, change, configure or set their budget limit.",
   parameters: {
     type: "OBJECT",
     properties: {
@@ -93,7 +90,7 @@ const updateEnergyBudgetTool = {
 
 const toggleEcoModeTool = {
   name: "toggleEcoMode",
-  description: "Toggle ecological power saving mode (eco-mode or economy mode) on or off for a specific appliance.",
+  description: "Toggle ecological power saving mode (eco-mode or economy mode) on or off for a specific appliance. ONLY call this tool when the user explicitly requests to turn eco mode on/off or toggle it.",
   parameters: {
     type: "OBJECT",
     properties: {
@@ -112,7 +109,7 @@ const toggleEcoModeTool = {
 
 const recordHabitCheckInTool = {
   name: "recordHabitCheckIn",
-  description: "Process a daily habit check-in for a green energy habits log (e.g., unplugged idle devices, used fan instead of AC, walked instead of driving).",
+  description: "Process a daily habit check-in for a green energy habits log. ONLY call this tool when the user explicitly requests to check-in, log, record, or claim points for a green habit they performed.",
   parameters: {
     type: "OBJECT",
     properties: {
@@ -134,37 +131,59 @@ export const chatWithEnergyAdvisor = async (
   profile: UserProfile,
   appliances: Appliance[],
   language: Language,
-  history?: ChatMessage[]
+  history?: ChatMessage[],
+  onStream?: (text: string) => void
 ): Promise<ChatAdvisorResponse> => {
   if (!apiKey) {
     let mockText = "I'm currently in demo mode. Please configure the API Key to chat!";
     let actionTriggered: { name: string; args: any } | undefined = undefined;
 
     const lower = message.toLowerCase();
-    if (lower.includes('timer') || lower.includes('ac')) {
+    const wantsSet = lower.includes('set') || lower.includes('change') || lower.includes('update') || lower.includes('turn') || lower.includes('enable') || lower.includes('activate') || lower.includes('log') || lower.includes('claim') || lower.includes('record');
+
+    if (wantsSet && (lower.includes('timer') || lower.includes('ac') || lower.includes('aircon'))) {
       mockText = "I've detected a request to set an AC timer. I've set a 2-hour timer on your Air Conditioner to automatically shut off and conserve electricity.";
       actionTriggered = {
         name: "setAcTimer",
         args: { hours: 2 }
       };
-    } else if (lower.includes('budget') || lower.includes('limit')) {
+    } else if (wantsSet && (lower.includes('budget') || lower.includes('limit'))) {
       mockText = "Revise energy budget limits. I've updated your monthly target savings budget to $500 HKD to help track your carbon footprint.";
       actionTriggered = {
         name: "updateEnergyBudget",
         args: { monthlyLimit: 500 }
       };
-    } else if (lower.includes('eco') || lower.includes('economy')) {
+    } else if (wantsSet && (lower.includes('eco') || lower.includes('economy'))) {
       mockText = "Eco mode activation. I've turned on the energy saving Eco-mode on all compatible appliances in your virtual household.";
       actionTriggered = {
         name: "toggleEcoMode",
         args: { enabled: true }
       };
-    } else if (lower.includes('habit') || lower.includes('log') || lower.includes('walk') || lower.includes('unplug')) {
+    } else if (wantsSet && (lower.includes('habit') || lower.includes('log') || lower.includes('walk') || lower.includes('unplug'))) {
       mockText = "Logged daily green habit. I recorded your 'Unplugged Idle Electronics' habit and rewarded you with +15 Eco Points!";
       actionTriggered = {
         name: "recordHabitCheckIn",
         args: { habitName: "Unplugged Idle Electronics", pointsAwarded: 15 }
       };
+    } else {
+      // General question answering in mock/demo mode
+      if (lower.includes('efficient')) {
+        mockText = "Based on local averages, your appliances are moderately efficient. Your refrigerator and lighting would benefit from LED and modern inverter upgrades to lower your monthly bill.";
+      } else if (lower.includes('how to save') || lower.includes('tips')) {
+        mockText = "To save energy: 1) Keep AC at 25°C and use a timer. 2) Switch off idle electronics at the socket. 3) Use natural draft or fans when possible.";
+      } else {
+        mockText = "Hello! I am your AI Energy Advisor. Ask me anything about your household energy consumption, or let me know if you want to set an AC timer, enable eco mode on an appliance, or update your savings budget.";
+      }
+    }
+
+    if (onStream) {
+      const words = mockText.split(" ");
+      let currentText = "";
+      for (const word of words) {
+        currentText += (currentText ? " " : "") + word;
+        onStream(currentText);
+        await new Promise(resolve => setTimeout(resolve, 30));
+      }
     }
     
     return { text: mockText, actionTriggered };
@@ -181,7 +200,7 @@ export const chatWithEnergyAdvisor = async (
 
     const systemPrompt = `
       You are the AI Energy Advisor for "5-Star Energy Saving Master". 
-      Your goal is to help the user save money and the environment.
+      Your goal is to help the user save money and the environment by answering their questions thoroughly and enabling tools when explicitly asked.
       
       User Context:
       - Household: ${profile.householdSize} people, ${profile.apartmentSize} ${profile.apartmentUnit}.
@@ -191,9 +210,9 @@ export const chatWithEnergyAdvisor = async (
       ${applianceContext || "No appliances listed yet"}
       
       Instructions:
-      1. Provide highly personalized recommendations based on the detailed appliance information.
-      2. You have tools available to adjust state: setAcTimer, updateEnergyBudget, toggleEcoMode, and recordHabitCheckIn. Suggest these actions proactive and trigger their tools whenever relevant.
-      3. Tell the user what you are doing in ${language} and confirm the action naturally.
+      1. ALWAYS prioritize answering the user's questions clearly, directly, and comprehensively first. Draw heavily on their specific appliance ages, grades, usage profiles, and bill details to provide incredibly precise advice. Do NOT ignore their questions or start talking about actions you completed unless they explicitly requested you to execute them. Make sure your answer directly addresses and resolves the user's specific query.
+      2. Triggering Tools (CRITICAL CONSTRAINTS): Under no circumstances should you call any of the provided tools (setAcTimer, updateEnergyBudget, toggleEcoMode, recordHabitCheckIn) unless the user has EXPLICITLY requested that action in their message (e.g. "set a timer", "turn on eco mode", "change my budget", "log a habit" or "check in"). If they are just asking a general question, advice, or seeking information, ANSWER the question directly, do NOT call any tools. You can suggest actions in text (e.g., "I suggest setting a sleep timer on your AC or turning on eco mode on your TV. Let me know if you'd like me to set it!"), but DO NOT call the tool unless they say "yes", "do it", "please do", or explicitly ask for it.
+      3. Speak in ${language} (using native and appropriate local terms, e.g. for Hong Kong).
     `;
 
     const contents: any[] = [];
@@ -212,28 +231,86 @@ export const chatWithEnergyAdvisor = async (
       parts: [{ text: message }]
     });
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.1-pro-preview',
-      contents: contents,
-      config: {
-        systemInstruction: systemPrompt,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
-        tools: [{
-          functionDeclarations: [
-            setAcTimerTool,
-            updateEnergyBudgetTool,
-            toggleEcoModeTool,
-            recordHabitCheckInTool
-          ]
-        }]
-      }
-    });
-
-    let finalAnswer = response.text || "";
+    let finalAnswer = "";
     let actionTriggered: { name: string; args: any } | undefined = undefined;
+    let aggregatedFunctionCalls: any[] = [];
+    let firstTurnContent: any = null;
 
-    if (response.functionCalls && response.functionCalls.length > 0) {
-      const call = response.functionCalls[0];
+    if (onStream) {
+      const stream = await ai.models.generateContentStream({
+        model: 'gemini-3.5-flash',
+        contents: contents,
+        config: {
+          systemInstruction: systemPrompt,
+          tools: [{
+            functionDeclarations: [
+              setAcTimerTool,
+              updateEnergyBudgetTool,
+              toggleEcoModeTool,
+              recordHabitCheckInTool
+            ]
+          }]
+        }
+      });
+
+      for await (const chunk of stream) {
+        if (chunk.functionCalls && chunk.functionCalls.length > 0) {
+          aggregatedFunctionCalls.push(...chunk.functionCalls);
+        } else {
+          const chunkText = chunk.text || "";
+          finalAnswer += chunkText;
+          onStream(finalAnswer);
+        }
+      }
+
+      // If we got function calls, we run a non-streaming call to obtain the exact
+      // candidate content with reasoning thought signatures required for follow-up turns.
+      if (aggregatedFunctionCalls.length > 0) {
+        const fallbackFirstResponse = await ai.models.generateContent({
+          model: 'gemini-3.5-flash',
+          contents: contents,
+          config: {
+            systemInstruction: systemPrompt,
+            tools: [{
+              functionDeclarations: [
+                setAcTimerTool,
+                updateEnergyBudgetTool,
+                toggleEcoModeTool,
+                recordHabitCheckInTool
+              ]
+            }]
+          }
+        });
+        firstTurnContent = fallbackFirstResponse.candidates?.[0]?.content;
+        if (fallbackFirstResponse.functionCalls && fallbackFirstResponse.functionCalls.length > 0) {
+          aggregatedFunctionCalls = fallbackFirstResponse.functionCalls;
+        }
+      }
+    } else {
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.5-flash',
+        contents: contents,
+        config: {
+          systemInstruction: systemPrompt,
+          tools: [{
+            functionDeclarations: [
+              setAcTimerTool,
+              updateEnergyBudgetTool,
+              toggleEcoModeTool,
+              recordHabitCheckInTool
+            ]
+          }]
+        }
+      });
+      finalAnswer = response.text || "";
+      firstTurnContent = response.candidates?.[0]?.content;
+      if (response.functionCalls && response.functionCalls.length > 0) {
+        aggregatedFunctionCalls.push(...response.functionCalls);
+      }
+    }
+
+    if (aggregatedFunctionCalls.length > 0) {
+      const call = aggregatedFunctionCalls[0];
       actionTriggered = {
         name: call.name,
         args: call.args
@@ -242,7 +319,7 @@ export const chatWithEnergyAdvisor = async (
       try {
         const followUpContents = [
           ...contents,
-          response.candidates?.[0]?.content,
+          firstTurnContent,
           {
             role: 'user',
             parts: [{
@@ -254,28 +331,50 @@ export const chatWithEnergyAdvisor = async (
           }
         ];
 
-        const secondResponse = await ai.models.generateContent({
-          model: 'gemini-3.1-pro-preview',
-          contents: followUpContents,
-          config: {
-            systemInstruction: systemPrompt,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
-            // Include same tools signature to preserve context
-            tools: [{
-              functionDeclarations: [
-                setAcTimerTool,
-                updateEnergyBudgetTool,
-                toggleEcoModeTool,
-                recordHabitCheckInTool
-              ]
-            }]
-          }
-        });
+        let secondAnswer = "";
+        if (onStream) {
+          const secondStream = await ai.models.generateContentStream({
+            model: 'gemini-3.5-flash',
+            contents: followUpContents,
+            config: {
+              systemInstruction: systemPrompt,
+              tools: [{
+                functionDeclarations: [
+                  setAcTimerTool,
+                  updateEnergyBudgetTool,
+                  toggleEcoModeTool,
+                  recordHabitCheckInTool
+                ]
+              }]
+            }
+          });
 
-        finalAnswer = secondResponse.text || "Action scheduled.";
+          for await (const chunk of secondStream) {
+            const chunkText = chunk.text || "";
+            secondAnswer += chunkText;
+            onStream(secondAnswer);
+          }
+          finalAnswer = secondAnswer;
+        } else {
+          const secondResponse = await ai.models.generateContent({
+            model: 'gemini-3.5-flash',
+            contents: followUpContents,
+            config: {
+              systemInstruction: systemPrompt,
+              tools: [{
+                functionDeclarations: [
+                  setAcTimerTool,
+                  updateEnergyBudgetTool,
+                  toggleEcoModeTool,
+                  recordHabitCheckInTool
+                ]
+              }]
+            }
+          });
+          finalAnswer = secondResponse.text || "Action scheduled.";
+        }
       } catch (err) {
         console.error("Error executing follow up tool call", err);
-        // Fallback text if the follow up fails
         if (call.name === 'setAcTimer') {
           finalAnswer = `I have set a timer of ${call.args.hours} hours on your Air Conditioner to optimize consumption.`;
         } else if (call.name === 'updateEnergyBudget') {
@@ -288,6 +387,9 @@ export const chatWithEnergyAdvisor = async (
         } else {
           finalAnswer = "Action executed successfully.";
         }
+        if (onStream) {
+          onStream(finalAnswer);
+        }
       }
     }
 
@@ -297,8 +399,12 @@ export const chatWithEnergyAdvisor = async (
     };
   } catch (error) {
     console.error(error);
+    const errorText = "Sorry, I am having trouble connecting to the energy database right now.";
+    if (onStream) {
+      onStream(errorText);
+    }
     return {
-      text: "Sorry, I am having trouble connecting to the energy database right now."
+      text: errorText
     };
   }
 };
@@ -306,9 +412,22 @@ export const chatWithEnergyAdvisor = async (
 export const getApplianceAnalysis = async (
   appliances: Appliance[],
   profile: UserProfile,
-  language: Language
+  language: Language,
+  onStream?: (text: string) => void
 ): Promise<string> => {
-  if (!apiKey) return mockApplianceAdvice(language);
+  if (!apiKey) {
+    const mockAndDemoText = mockApplianceAdvice(language);
+    if (onStream) {
+      const words = mockAndDemoText.split(" ");
+      let currentText = "";
+      for (const word of words) {
+        currentText += (currentText ? " " : "") + word;
+        onStream(currentText);
+        await new Promise(resolve => setTimeout(resolve, 30));
+      }
+    }
+    return mockAndDemoText;
+  }
 
   try {
     const ai = new GoogleGenAI({ apiKey });
@@ -344,16 +463,32 @@ export const getApplianceAnalysis = async (
       Format: Markdown. MUST start with "### ⚡ Quick Summary", then IMMEDIATELY follow with "### 💡 Direct Energy Saving Actions" (combining upgrades and maintenance). Only after these two high-value sections, provide the detailed "### 📊 Power Consumption Analysis" and "### 📈 Usage Comparison".
     `;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.1-pro-preview',
-      contents: prompt,
-      config: {
-        thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH }
+    let finalAnswer = "";
+    if (onStream) {
+      const responseStream = await ai.models.generateContentStream({
+        model: 'gemini-3.5-flash',
+        contents: prompt,
+      });
+
+      for await (const chunk of responseStream) {
+        const chunkText = chunk.text || "";
+        finalAnswer += chunkText;
+        onStream(finalAnswer);
       }
-    });
-    return response.text || "Could not analyze appliances.";
+    } else {
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.5-flash',
+        contents: prompt,
+      });
+      finalAnswer = response.text || "";
+    }
+    return finalAnswer || "Could not analyze appliances.";
   } catch (error) {
-    return mockApplianceAdvice(language);
+    const fallbackText = mockApplianceAdvice(language);
+    if (onStream) {
+      onStream(fallbackText);
+    }
+    return fallbackText;
   }
 };
 
@@ -376,7 +511,7 @@ export const getSuggestedQuestions = async (
     `;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.1-pro-preview',
+      model: 'gemini-3.5-flash',
       contents: prompt,
     });
     
