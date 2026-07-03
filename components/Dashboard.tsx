@@ -633,8 +633,6 @@ const RADAR_TRANSLATIONS = {
 const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appliances, onNavigateToAppliances, onRefreshData, stats, onUpdateStats, onUpdateProfile }) => {
   const hasData = energyData.length > 0;
 
-  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
-  const [copySuccess, setCopySuccess] = useState(false);
   const [selectedPoint, setSelectedPoint] = useState<any | null>(null);
 
   const isChinese = t.welcome.includes('恢復') || t.welcome.includes('歡迎') || t.welcome.includes('欢迎');
@@ -1036,49 +1034,7 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
     };
   }, [energyData, appliances, userProfile]);
 
-  const shareText = isChinese 
-    ? `我在「五星省電達人」累計節省了 ${totalEnergySaved} 度電，並減少了 ${totalCo2Saved} 公斤的碳排放！⚡🌱 讓我們一起節能減碳，守護地球！` 
-    : `I saved ${totalEnergySaved} kWh of electricity and reduced ${totalCo2Saved} kg of CO₂ emissions using 5-Star Energy Saving Master! ⚡🌱 Let's protect the Earth together!`;
-
-  const handleCopyLink = () => {
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(shareText).then(() => {
-          setCopySuccess(true);
-          setTimeout(() => setCopySuccess(false), 2000);
-        });
-      } else {
-        const textArea = document.createElement("textarea");
-        textArea.value = shareText;
-        textArea.style.position = "fixed";
-        textArea.style.top = "0";
-        textArea.style.left = "0";
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-        setCopySuccess(true);
-        setTimeout(() => setCopySuccess(false), 2000);
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleNativeShare = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: isChinese ? '我的節電成就 - 5星級節電大師' : 'My Savings Achievements - 5-Star Energy Saver',
-          text: shareText,
-          url: window.location.origin
-        });
-      } catch (err) {
-        console.error(err);
-      }
-    }
-  };
+/* Removed share functionality */
 
   const applianceBreakdown = useMemo(() => {
     const breakdown: Record<string, number> = {};
@@ -1422,28 +1378,15 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
                     {t.goToAppliances}
                     <ArrowRight size={20} />
                   </button>
-                  <button 
-                    onClick={() => setIsShareModalOpen(true)}
-                    className="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 hover:border-emerald-500/30 px-6 py-4 rounded-2xl font-black text-lg transition-all active:scale-95 flex items-center gap-2.5 shadow-lg cursor-pointer"
-                  >
-                    <Share2 size={20} />
-                    <span>{isChinese ? '分享達人成果' : 'Share Master Stats'}</span>
-                  </button>
                 </>
               ) : (
                 <>
                   <button 
-                    onClick={() => setIsShareModalOpen(true)}
+                    onClick={onNavigateToAppliances}
                     className="liquid-gel-btn text-white px-8 py-4 rounded-2xl font-black text-lg transition-all active:scale-95 flex items-center gap-2.5 cursor-pointer"
                   >
-                    <Share2 size={20} />
-                    <span>{isChinese ? '分享節電成果' : 'Share My Savings'}</span>
-                  </button>
-                  <button
-                    onClick={onNavigateToAppliances}
-                    className="bg-slate-800/80 hover:bg-slate-700 text-white border border-slate-700 hover:border-slate-600 px-6 py-4 rounded-2xl font-bold text-base transition-all active:scale-95 flex items-center gap-2 cursor-pointer"
-                  >
                     <span>{isChinese ? '管理電器' : 'Manage Appliances'}</span>
+                    <ArrowRight size={20} />
                   </button>
                 </>
               )}
@@ -3234,164 +3177,6 @@ const Dashboard: React.FC<DashboardProps> = ({ t, userProfile, energyData, appli
         </motion.div>
       )}
 
-      {/* Share Achievements Modal */}
-      <AnimatePresence>
-        {isShareModalOpen && (
-          <div key="share-modal" className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            {/* Backdrop */}
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsShareModalOpen(false)}
-              className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
-            />
-            
-            {/* Modal Container */}
-            <motion.div 
-              initial={{ scale: 0.95, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 20 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-              className="bg-slate-900 rounded-[2.5rem] border border-slate-800 p-8 w-full max-w-lg shadow-2xl relative z-10 text-white overflow-hidden"
-            >
-              {/* Background Glow */}
-              <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-              
-              {/* Close Button */}
-              <button 
-                onClick={() => setIsShareModalOpen(false)}
-                className="absolute top-6 right-6 p-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors outline-none cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-              
-              {/* Header */}
-              <div className="mb-6">
-                <div className="inline-flex p-3 rounded-2xl bg-emerald-500/10 text-emerald-400 mb-4 border border-emerald-500/20">
-                  <Share2 size={24} />
-                </div>
-                <h3 className="text-2xl font-black tracking-tight text-white mb-2">
-                  {isChinese ? '分享您的節電成果' : 'Share Your Achievements'}
-                </h3>
-                <p className="text-slate-400 text-sm font-medium leading-relaxed">
-                  {isChinese 
-                    ? '向朋友展示您的能源效益與低碳生活，邀請他們一同成為環保達人！' 
-                    : 'Spread the word about your real-world progress and inspire others to lead a sustainable lifestyle.'}
-                </p>
-              </div>
-              
-              {/* Achievement Card Preview */}
-              <div className="bg-slate-950/60 rounded-3xl border border-slate-800/80 p-6 mb-6 relative overflow-hidden">
-                <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-indigo-500/5 rounded-full blur-2xl pointer-events-none" />
-                <div className="flex items-center justify-between mb-4 border-b border-slate-800/80 pb-3">
-                  <span className="text-xs font-bold tracking-wider uppercase text-emerald-400">
-                    {isChinese ? '5星級節電專家認證' : '5-STAR CERTIFIED SAVER'}
-                  </span>
-                  <span className="text-[10px] font-mono text-slate-500">
-                    {new Date().toLocaleDateString(isChinese ? 'zh-HK' : 'en-US', { year: 'numeric', month: 'short' })}
-                  </span>
-                </div>
-                
-                <p className="text-sm md:text-base font-semibold leading-relaxed text-slate-200 italic mb-5">
-                  "{shareText}"
-                </p>
-                
-                {/* Mini Stats Badges inside preview */}
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div className="bg-slate-900/60 rounded-xl p-3 border border-slate-800 flex items-center gap-2.5">
-                    <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400">
-                      <Leaf size={14} />
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-slate-500 font-bold uppercase">{t.energySaved}</p>
-                      <p className="text-xs font-extrabold text-white">{totalEnergySaved} kWh</p>
-                    </div>
-                  </div>
-                  <div className="bg-slate-900/60 rounded-xl p-3 border border-slate-800 flex items-center gap-2.5">
-                    <div className="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-400">
-                      <TrendingDown size={14} />
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-slate-500 font-bold uppercase">{t.co2Saved}</p>
-                      <p className="text-xs font-extrabold text-white">{totalCo2Saved} kg</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Share Outlets */}
-              <div className="space-y-4">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2">
-                  {isChinese ? '選擇平台' : 'SELECT PLATFORM'}
-                </span>
-                
-                <div className="grid grid-cols-3 gap-3">
-                  <a 
-                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-slate-800/50 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 transition-all text-slate-300 hover:text-white"
-                  >
-                    <Twitter size={20} className="text-sky-400 fill-current" />
-                    <span className="text-xs font-bold">Twitter</span>
-                  </a>
-                  
-                  <a 
-                    href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.origin)}&quote=${encodeURIComponent(shareText)}`}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-slate-800/50 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 transition-all text-slate-300 hover:text-white"
-                  >
-                    <Facebook size={20} className="text-blue-500 fill-current" />
-                    <span className="text-xs font-bold">Facebook</span>
-                  </a>
-                  
-                  <a 
-                    href={`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-slate-800/50 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 transition-all text-slate-300 hover:text-white"
-                  >
-                    <MessageSquare size={20} className="text-emerald-400 fill-current" />
-                    <span className="text-xs font-bold">WhatsApp</span>
-                  </a>
-                </div>
-                
-                {/* Copy Links / Web share */}
-                <div className="flex gap-2">
-                  <button 
-                    onClick={handleCopyLink}
-                    className="flex-1 py-3.5 px-4 bg-slate-800 hover:bg-slate-700 border border-slate-800 hover:border-slate-700 rounded-2xl font-bold text-sm transition-all text-slate-200 flex items-center justify-center gap-2 cursor-pointer outline-none focus:ring-2 focus:ring-emerald-500/30"
-                  >
-                    {copySuccess ? (
-                      <>
-                        <Check size={16} className="text-emerald-400" />
-                        <span className="text-emerald-400">{isChinese ? '已複製！' : 'Copied!'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy size={16} />
-                        <span>{isChinese ? '複製分享內容' : 'Copy Message'}</span>
-                      </>
-                    )}
-                  </button>
-                  
-                  {typeof navigator.share === 'function' && (
-                    <button 
-                      onClick={handleNativeShare}
-                      className="py-3.5 px-4 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer outline-none focus:ring-2 focus:ring-emerald-400/30 shadow-lg shadow-emerald-500/10"
-                    >
-                      <Share2 size={16} />
-                      <span>{isChinese ? '系統分享' : 'System Share'}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
 
       <PeriodDetailModal
         isOpen={selectedPoint !== null}

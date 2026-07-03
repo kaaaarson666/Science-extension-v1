@@ -88,6 +88,7 @@ const Header: React.FC<HeaderProps> = ({ lang, setLang, activeTab, setActiveTab,
     { id: 'leaderboard', label: t.leaderboard },
     { id: 'tips', label: t.tips },
     { id: 'family', label: lang === 'zh' ? '家庭節能' : lang === 'jp' ? 'ファミリー' : lang === 'ko' ? '가족 허브' : 'Family Hub' },
+    { id: 'guidelines', label: 'Guidelines' },
   ];
 
   return (

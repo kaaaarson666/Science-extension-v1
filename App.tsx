@@ -5,6 +5,7 @@ import Dashboard from './components/Dashboard';
 import Leaderboard from './components/Leaderboard';
 import Tips from './components/Tips';
 import Appliances from './components/Appliances';
+import Guidelines from './components/Guidelines';
 import Login from './components/Login';
 import Onboarding from './components/Onboarding';
 import { FamilyHub } from './components/FamilyHub';
@@ -621,6 +622,8 @@ function App() {
             onProfileUpdate={onUpdateProfile}
           />
         );
+      case 'guidelines':
+        return <Guidelines t={t} />;
       default:
         return <Dashboard t={t} userProfile={userProfile} energyData={energyData} appliances={appliances} onNavigateToAppliances={() => setActiveTab('appliances')} onRefreshData={() => handleDataRefresh()} stats={stats} onUpdateStats={onUpdateStats} onUpdateProfile={onUpdateProfile} />;
     }
